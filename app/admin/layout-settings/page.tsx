@@ -1,0 +1,447 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { collection, doc, getDoc, getDocs, setDoc, Timestamp } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'sonner'
+
+interface SocialLinks {
+  linkedin: string
+  twitter: string
+  facebook: string
+  instagram: string
+}
+
+interface HeaderData {
+  showNavigation: boolean
+  ctaButton: string
+  ctaLink: string
+}
+
+interface FooterData {
+  companyName: string
+  description: string
+  copyrightYear: number
+  poweredByName: string
+  poweredByUrl: string
+  socialLinks: SocialLinks
+  footerPageIds: string[]
+}
+
+interface ManagedPage {
+  id: string
+  title: string
+  slug: string
+}
+
+export default function LayoutSettingsPage() {
+  const [headerData, setHeaderData] = useState<HeaderData>({
+    showNavigation: true,
+    ctaButton: 'Get Started',
+    ctaLink: '/cvoptimizer',
+  })
+  const [headScripts, setHeadScripts] = useState('')
+  const [bodyScripts, setBodyScripts] = useState('')
+  const [adsenseId, setAdsenseId] = useState('')
+  const [footerData, setFooterData] = useState<FooterData>({
+    companyName: 'CVOPTIMIZER',
+    description: 'Your AI-powered career companion',
+    copyrightYear: new Date().getFullYear(),
+    poweredByName: '',
+    poweredByUrl: '',
+    socialLinks: {
+      linkedin: '',
+      twitter: '',
+      facebook: '',
+      instagram: '',
+    },
+    footerPageIds: [],
+  })
+  const [pages, setPages] = useState<ManagedPage[]>([])
+  const [loading, setLoading] = useState(true)
+  const [savingHeader, setSavingHeader] = useState(false)
+  const [savingHead, setSavingHead] = useState(false)
+  const [savingBody, setSavingBody] = useState(false)
+  const [savingAdsense, setSavingAdsense] = useState(false)
+  const [savingFooter, setSavingFooter] = useState(false)
+
+  useEffect(() => {
+    fetchSettings()
+  }, [])
+
+  const fetchSettings = async () => {
+    try {
+      const [headerDoc, headDoc, bodyDoc, adsenseDoc, footerDoc, pagesSnapshot] = await Promise.all([
+        getDoc(doc(db, 'site_config', 'header')),
+        getDoc(doc(db, 'site_config', 'head_scripts')),
+        getDoc(doc(db, 'site_config', 'body_start_scripts')),
+        getDoc(doc(db, 'site_config', 'adsense')),
+        getDoc(doc(db, 'site_config', 'footer')),
+        getDocs(collection(db, 'pages')),
+      ])
+
+      if (headerDoc.exists()) {
+        const data = headerDoc.data()
+        setHeaderData({
+          showNavigation: data.showNavigation ?? true,
+          ctaButton: data.ctaButton || 'Get Started',
+          ctaLink: data.ctaLink || '/cvoptimizer',
+        })
+      }
+
+      if (headDoc.exists()) setHeadScripts(headDoc.data().code || '')
+      if (bodyDoc.exists()) setBodyScripts(bodyDoc.data().code || '')
+      if (adsenseDoc.exists()) setAdsenseId(adsenseDoc.data().publisherId || '')
+
+      const customPages = pagesSnapshot.docs
+        .map((page) => ({
+          id: page.id,
+          ...(page.data() as Omit<ManagedPage, 'id'>),
+        }))
+        .filter((page) => page.title && page.slug)
+        .sort((a, b) => a.title.localeCompare(b.title))
+      const validPageIds = new Set(customPages.map((page) => page.id))
+
+      setPages(customPages)
+
+      if (footerDoc.exists()) {
+        const data = footerDoc.data()
+        setFooterData({
+          companyName: data.companyName || 'CVOPTIMIZER',
+          description: data.description || 'Your AI-powered career companion',
+          copyrightYear: data.copyrightYear || new Date().getFullYear(),
+          poweredByName: data.poweredByName || '',
+          poweredByUrl: data.poweredByUrl || '',
+          socialLinks: data.socialLinks || {
+            linkedin: '',
+            twitter: '',
+            facebook: '',
+            instagram: '',
+          },
+          footerPageIds: Array.isArray(data.footerPageIds)
+            ? data.footerPageIds.filter((pageId: string) => validPageIds.has(pageId))
+            : [],
+        })
+      }
+    } catch (error) {
+      console.error('Error fetching layout settings:', error)
+      toast.error('Failed to load settings')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const saveHeader = async () => {
+    setSavingHeader(true)
+    try {
+      await setDoc(doc(db, 'site_config', 'header'), { ...headerData, updatedAt: Timestamp.now() })
+      toast.success('Header settings saved successfully')
+    } catch (error) {
+      console.error('Error saving header settings:', error)
+      toast.error('Failed to save header settings')
+    } finally {
+      setSavingHeader(false)
+    }
+  }
+
+  const saveHeadScripts = async () => {
+    setSavingHead(true)
+    try {
+      await setDoc(doc(db, 'site_config', 'head_scripts'), { code: headScripts, updatedAt: Timestamp.now() })
+      toast.success('Head scripts saved successfully')
+    } catch (error) {
+      console.error('Error saving head scripts:', error)
+      toast.error('Failed to save head scripts')
+    } finally {
+      setSavingHead(false)
+    }
+  }
+
+  const saveBodyScripts = async () => {
+    setSavingBody(true)
+    try {
+      await setDoc(doc(db, 'site_config', 'body_start_scripts'), { code: bodyScripts, updatedAt: Timestamp.now() })
+      toast.success('Body scripts saved successfully')
+    } catch (error) {
+      console.error('Error saving body scripts:', error)
+      toast.error('Failed to save body scripts')
+    } finally {
+      setSavingBody(false)
+    }
+  }
+
+  const saveAdsense = async () => {
+    setSavingAdsense(true)
+    try {
+      await setDoc(doc(db, 'site_config', 'adsense'), { publisherId: adsenseId, updatedAt: Timestamp.now() })
+      toast.success('AdSense ID saved successfully')
+    } catch (error) {
+      console.error('Error saving AdSense ID:', error)
+      toast.error('Failed to save AdSense ID')
+    } finally {
+      setSavingAdsense(false)
+    }
+  }
+
+  const saveFooter = async () => {
+    setSavingFooter(true)
+    try {
+      await setDoc(doc(db, 'site_config', 'footer'), { ...footerData, updatedAt: Timestamp.now() })
+      toast.success('Footer settings saved successfully')
+    } catch (error) {
+      console.error('Error saving footer settings:', error)
+      toast.error('Failed to save footer settings')
+    } finally {
+      setSavingFooter(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 animate-pulse rounded bg-gray-200" />
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="h-64 animate-pulse rounded bg-gray-200" />
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="font-serif text-3xl font-bold">Layout Settings</h1>
+        <p className="text-muted-foreground">Control your site header, footer, scripts, and tracking.</p>
+      </div>
+
+      <Card className="space-y-4 p-6">
+        <div>
+          <h2 className="mb-2 text-xl font-semibold">Header Settings</h2>
+          <p className="text-sm text-muted-foreground">Control navigation visibility and the main CTA shown in the live site header.</p>
+        </div>
+
+        <div className="flex items-center justify-between rounded-lg border p-4">
+          <div>
+            <label className="text-sm font-medium">Show Navigation</label>
+            <p className="text-xs text-muted-foreground">Hide the desktop and mobile nav links while keeping the logo and account actions.</p>
+          </div>
+          <Switch
+            checked={headerData.showNavigation}
+            onCheckedChange={(checked) => setHeaderData((prev) => ({ ...prev, showNavigation: checked }))}
+          />
+        </div>
+
+        <div>
+          <label className="text-sm font-medium">CTA Button Label</label>
+          <Input
+            value={headerData.ctaButton}
+            onChange={(e) => setHeaderData((prev) => ({ ...prev, ctaButton: e.target.value }))}
+            placeholder="Get Started"
+          />
+        </div>
+
+        <div>
+          <label className="text-sm font-medium">CTA Link</label>
+          <Input
+            value={headerData.ctaLink}
+            onChange={(e) => setHeaderData((prev) => ({ ...prev, ctaLink: e.target.value }))}
+            placeholder="/cvoptimizer"
+          />
+        </div>
+
+        <Button onClick={saveHeader} disabled={savingHeader} className="bg-primary">
+          {savingHeader ? 'Saving...' : 'Save Header Settings'}
+        </Button>
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <div>
+          <h2 className="mb-2 text-xl font-semibold">Header Scripts & Verification Codes</h2>
+          <p className="text-sm text-muted-foreground">
+            Inject HTML, meta tags, or scripts into the head of every page.
+          </p>
+        </div>
+
+        <Textarea
+          value={headScripts}
+          onChange={(e) => setHeadScripts(e.target.value)}
+          className="min-h-48 font-mono text-xs"
+        />
+
+        <Button onClick={saveHeadScripts} disabled={savingHead} className="bg-primary">
+          {savingHead ? 'Saving...' : 'Save Head Scripts'}
+        </Button>
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <div>
+          <h2 className="mb-2 text-xl font-semibold">Body Start Scripts</h2>
+          <p className="text-sm text-muted-foreground">Scripts injected immediately after body opens.</p>
+        </div>
+
+        <Textarea
+          value={bodyScripts}
+          onChange={(e) => setBodyScripts(e.target.value)}
+          className="min-h-24 font-mono text-xs"
+        />
+
+        <Button onClick={saveBodyScripts} disabled={savingBody} className="bg-primary">
+          {savingBody ? 'Saving...' : 'Save Body Scripts'}
+        </Button>
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <div>
+          <h2 className="mb-2 text-xl font-semibold">Google AdSense Publisher ID</h2>
+          <p className="text-sm text-muted-foreground">Leave empty to disable global AdSense script injection.</p>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Publisher ID</label>
+          <Input
+            value={adsenseId}
+            onChange={(e) => setAdsenseId(e.target.value)}
+            placeholder="ca-pub-XXXXXXXXXXXXXXXX"
+            className="font-mono text-sm"
+          />
+        </div>
+
+        <Button onClick={saveAdsense} disabled={savingAdsense} className="bg-primary">
+          {savingAdsense ? 'Saving...' : 'Save AdSense ID'}
+        </Button>
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <div>
+          <h2 className="mb-2 text-xl font-semibold">Footer Settings</h2>
+          <p className="text-sm text-muted-foreground">Configure your footer content, branding, and footer pages.</p>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="text-sm font-medium">Company Name</label>
+            <Input
+              value={footerData.companyName}
+              onChange={(e) => setFooterData((prev) => ({ ...prev, companyName: e.target.value }))}
+              placeholder="CVOPTIMIZER"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Company Description</label>
+            <Textarea
+              value={footerData.description}
+              onChange={(e) => setFooterData((prev) => ({ ...prev, description: e.target.value }))}
+              placeholder="Your career companion"
+              rows={3}
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Copyright Year</label>
+            <Input
+              type="number"
+              value={footerData.copyrightYear}
+              onChange={(e) =>
+                setFooterData((prev) => ({ ...prev, copyrightYear: parseInt(e.target.value || '0', 10) || new Date().getFullYear() }))
+              }
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Powered By Company Name</label>
+            <Input
+              value={footerData.poweredByName}
+              onChange={(e) => setFooterData((prev) => ({ ...prev, poweredByName: e.target.value }))}
+              placeholder="Your company name"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Powered By Link</label>
+            <Input
+              value={footerData.poweredByUrl}
+              onChange={(e) => setFooterData((prev) => ({ ...prev, poweredByUrl: e.target.value }))}
+              placeholder="https://yourcompany.com"
+            />
+          </div>
+
+          <div className="space-y-3 rounded-lg border p-4">
+            <div>
+              <label className="text-sm font-medium">Footer Pages</label>
+              <p className="text-xs text-muted-foreground">
+                Choose which pages created in Admin Pages should appear in the footer legal column.
+              </p>
+            </div>
+
+            {pages.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No admin pages found yet. Create them in the Pages tab first.</p>
+            ) : (
+              <div className="space-y-3">
+                {pages.map((page) => {
+                  const checked = footerData.footerPageIds.includes(page.id)
+
+                  return (
+                    <label key={page.id} className="flex items-center gap-3 rounded-lg border p-3">
+                      <Switch
+                        checked={checked}
+                        onCheckedChange={(nextChecked) =>
+                          setFooterData((prev) => ({
+                            ...prev,
+                            footerPageIds: nextChecked
+                              ? [...prev.footerPageIds, page.id]
+                              : prev.footerPageIds.filter((pageId) => pageId !== page.id),
+                          }))
+                        }
+                      />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{page.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {`/pages/${page.slug}`}
+                        </p>
+                      </div>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <Button onClick={saveFooter} disabled={savingFooter} className="w-full bg-primary">
+          {savingFooter ? 'Saving...' : 'Save Footer Settings'}
+        </Button>
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <div>
+          <h2 className="mb-2 text-xl font-semibold">Social Media Links</h2>
+          <p className="text-sm text-muted-foreground">Add your social media profile links. Leave empty to hide them.</p>
+        </div>
+
+        <div className="space-y-4">
+          {Object.entries(footerData.socialLinks).map(([key, value]) => (
+            <div key={key}>
+              <label className="text-sm font-medium capitalize">{key}</label>
+              <Input
+                value={value}
+                onChange={(e) =>
+                  setFooterData((prev) => ({
+                    ...prev,
+                    socialLinks: { ...prev.socialLinks, [key]: e.target.value },
+                  }))
+                }
+                placeholder={`Your ${key} profile URL`}
+              />
+            </div>
+          ))}
+        </div>
+
+        <Button onClick={saveFooter} disabled={savingFooter} className="w-full bg-primary">
+          {savingFooter ? 'Saving...' : 'Save Footer Settings'}
+        </Button>
+      </Card>
+    </div>
+  )
+}

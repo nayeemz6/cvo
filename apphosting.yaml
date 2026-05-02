@@ -1,0 +1,129 @@
+# Firebase App Hosting configuration for the CVOPTIMIZER Next.js app.
+# Replace placeholder values before creating the App Hosting backend.
+
+runConfig:
+  minInstances: 0
+  maxInstances: 2
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 1024
+
+env:
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: https://cvo-web--cvo-2-9e72a.us-central1.hosted.app
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_OWNER_ADMIN_EMAILS
+    value: nexanestltd4@gmail.com
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: OWNER_ADMIN_EMAILS
+    value: nexanestltd4@gmail.com
+    availability:
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_MAIN_API_URL
+    value: https://cvoptimizer-api-108474676147.us-central1.run.app
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: MAIN_BACKEND_API_URL
+    value: https://cvoptimizer-api-108474676147.us-central1.run.app
+    availability:
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: AIzaSyANIfijIGeNJGxeSnGtFfy4HLzvavss3tQ
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: cvo-2-9e72a.firebaseapp.com
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: cvo-2-9e72a
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: cvo-2-9e72a.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "108474676147"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: 1:108474676147:web:c6776d48746feae63e91c6
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_GA_MEASUREMENT_ID
+    value: G-2WEQ8CNZNT
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: FIREBASE_PROJECT_ID
+    value: cvo-2-9e72a
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: FIREBASE_STORAGE_BUCKET
+    value: cvo-2-9e72a.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: FIREBASE_CLIENT_EMAIL
+    secret: firebase-client-email
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: FIREBASE_PRIVATE_KEY
+    secret: firebase-private-key
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: GA_PROPERTY_ID
+    value: "528762625"
+    availability:
+      - RUNTIME
+
+  - variable: GA_CLIENT_EMAIL
+    secret: ga-client-email
+    availability:
+      - RUNTIME
+
+  - variable: GA_PRIVATE_KEY
+    secret: ga-private-key
+    availability:
+      - RUNTIME
+
+  - variable: STRIPE_CHECKOUT_SUCCESS_URL
+    value: https://cvo-web--cvo-2-9e72a.us-central1.hosted.app/billing/success
+    availability:
+      - RUNTIME
+
+  - variable: STRIPE_CHECKOUT_CANCEL_URL
+    value: https://cvo-web--cvo-2-9e72a.us-central1.hosted.app/billing/cancel
+    availability:
+      - RUNTIME

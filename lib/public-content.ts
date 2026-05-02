@@ -1,0 +1,364 @@
+import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
+import { JOBS_CATEGORY_GROUPS, buildManualJobFilters, filterManualJobs, mapManualJobRecord, sortManualJobs, type ManualJob } from '@/lib/manual-jobs'
+
+type CategoryGroup = 'premium' | 'free'
+
+export interface HomepageConfig {
+  hero: {
+    badge: string
+    headline: string
+    subheadline: string
+    primaryBtnText: string
+    primaryBtnLink: string
+    secondaryBtnText: string
+    secondaryBtnLink: string
+    visible: boolean
+  }
+  stats: {
+    visible: boolean
+    items: Array<{ value: string; label: string }>
+  }
+  features: {
+    visible: boolean
+    heading: string
+    subheading: string
+    items: Array<{
+      icon: string
+      title: string
+      description: string
+      link: string
+      linkText: string
+    }>
+  }
+  howItWorks: {
+    visible: boolean
+    heading: string
+    subheading: string
+    steps: Array<{
+      number: string
+      title: string
+      description: string
+    }>
+  }
+  testimonials: {
+    visible: boolean
+    heading: string
+    subheading: string
+    items: Array<{
+      id: string
+      order: number
+      initials: string
+      name: string
+      role: string
+      review: string
+      rating: number
+    }>
+  }
+  blogs: {
+    visible: boolean
+    heading: string
+    subheading: string
+    viewAllText: string
+    viewAllLink: string
+  }
+  jobs: {
+    visible: boolean
+    heading: string
+    subheading: string
+    viewAllText: string
+    viewAllLink: string
+  }
+  appDownload: {
+    visible: boolean
+    heading: string
+    subheading: string
+    playStoreEnabled: boolean
+    playStoreLink: string
+    appStoreEnabled: boolean
+    appStoreLink: string
+  }
+  cta: {
+    visible: boolean
+    heading: string
+    subheading: string
+    primaryBtnText: string
+    primaryBtnLink: string
+    secondaryBtnText: string
+    secondaryBtnLink: string
+    backgroundColor: string
+  }
+}
+
+export interface HomepageBlog {
+  id: string
+  title: string
+  content: string
+  category: string
+  createdAt: unknown
+  slug: string
+  featuredImage?: string
+  image?: string
+  excerpt?: string
+}
+
+export type PublicJob = ManualJob
+
+export interface PublicBlogPost {
+  id: string
+  title: string
+  slug: string
+  excerpt?: string
+  content?: string
+  author?: string
+  category?: string
+  tags?: string[]
+  createdAt?: unknown
+  updatedAt?: unknown
+  featuredImage?: string
+  image?: string
+  metaTitle?: string
+  metaDescription?: string
+}
+
+function serializeDateValue(value: unknown) {
+  if (!value) {
+    return null
+  }
+
+  if (typeof value === 'string' || typeof value === 'number') {
+    return value
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString()
+  }
+
+  if (typeof value === 'object' && value !== null && 'toDate' in value && typeof value.toDate === 'function') {
+    const date = value.toDate()
+    return date instanceof Date ? date.toISOString() : null
+  }
+
+  return null
+}
+
+export async function getHomepageContent(defaultConfig: HomepageConfig) {
+  const db = getFirebaseAdminDb()
+
+  let config = defaultConfig
+  let blogs: HomepageBlog[] = []
+  let jobs: PublicJob[] = []
+
+  try {
+    const homepageDoc = await db.collection('site_config').doc('homepage').get()
+
+    if (homepageDoc.exists) {
+      config = mergeHomepageConfig(defaultConfig, homepageDoc.data() as Partial<HomepageConfig>)
+    }
+  } catch (error) {
+    console.error('Error fetching homepage config:', error)
+  }
+
+  if (config.hero.badge === 'AI-Powered CV Optimization') {
+    config.hero.badge = 'CVOPTIMIZER'
+  }
+
+  if (config.hero.subheadline?.includes('Optimize your CV with AI')) {
+    config.hero.subheadline =
+      'Build a stronger CV, improve your ATS compatibility, and apply with more confidence. Join thousands of job seekers who have sharpened their applications with CVOPTIMIZER.'
+  }
+
+  try {
+    const blogsSnap = await db.collection('blogs').orderBy('createdAt', 'desc').limit(3).get()
+
+    blogs = blogsSnap.docs.map((doc) => {
+      const blogData = doc.data() as Record<string, unknown>
+
+      return {
+        id: doc.id,
+        title: (blogData.title as string) || 'Untitled',
+        content: (blogData.content as string) || (blogData.excerpt as string) || '',
+        category: (blogData.category as string) || 'Career',
+        createdAt: serializeDateValue(blogData.createdAt),
+        slug: (blogData.slug as string) || doc.id,
+        featuredImage: typeof blogData.featuredImage === 'string' ? blogData.featuredImage : undefined,
+        image: typeof blogData.image === 'string' ? blogData.image : undefined,
+        excerpt: typeof blogData.excerpt === 'string' ? blogData.excerpt : undefined,
+      }
+    })
+  } catch (error) {
+    console.error('Error fetching blogs:', error)
+  }
+
+  try {
+    jobs = (await getPublishedJobs()).slice(0, 3)
+  } catch (error) {
+    console.error('Error fetching jobs:', error)
+  }
+
+  return { config, blogs, jobs }
+}
+
+export async function getJobsPageContent() {
+  const jobs = await getPublishedJobs()
+
+  return {
+    jobs,
+    filters: buildManualJobFilters(jobs),
+    meta: {
+      page: 1,
+      per_page: 9,
+      total: jobs.length,
+      total_pages: Math.max(1, Math.ceil(jobs.length / 9)),
+    },
+    categoryGroups: JOBS_CATEGORY_GROUPS as Record<string, CategoryGroup>,
+  }
+}
+
+export async function getJobsByCategoryContent(category: string) {
+  const jobs = filterManualJobs(await getPublishedJobs(), { category })
+
+  return {
+    jobs,
+    categoryGroups: JOBS_CATEGORY_GROUPS as Record<string, CategoryGroup>,
+  }
+}
+
+export async function getJobDetailContent(slug: string) {
+  const jobs = await getPublishedJobs()
+  const job = jobs.find((item) => item.slug === slug) || null
+
+  if (!job) {
+    throw new Error('Job not found')
+  }
+
+  const relatedJobs = filterManualJobs(jobs, { category: job.category })
+    .filter((item) => item.slug !== job.slug)
+    .slice(0, 3)
+
+  const firstSubcategory = job.subcategories?.[0] || ''
+  const subcategoryRelatedJobs = firstSubcategory
+    ? filterManualJobs(jobs, { subcategory: firstSubcategory })
+        .filter((item) => item.slug !== job.slug)
+        .slice(0, 3)
+    : []
+
+  return {
+    job,
+    relatedJobs,
+    subcategoryRelatedJobs,
+  }
+}
+
+export async function getBlogDetailContent(slug: string) {
+  const db = getFirebaseAdminDb()
+  const postsSnapshot = await db.collection('blogs').get()
+  const posts = postsSnapshot.docs.map((doc) => mapPublicBlogPost(doc.id, doc.data() as Record<string, unknown>))
+  const post = posts.find((item) => item.slug === slug) || null
+
+  if (!post) {
+    return {
+      post: null,
+      relatedPosts: [] as PublicBlogPost[],
+      tagRelatedPosts: [] as PublicBlogPost[],
+      widgetState: {
+        'blog-detail-related-category': true,
+        'blog-detail-related-tags': true,
+      },
+    }
+  }
+
+  const relatedPosts = posts
+    .filter((item) => item.slug !== post.slug)
+    .filter((item) => (post.category ? item.category === post.category : true))
+    .slice(0, 3)
+
+  const tagRelatedPosts = posts
+    .filter((item) => item.slug !== post.slug)
+    .filter((item) => item.tags?.some((tag) => post.tags?.includes(tag)))
+    .slice(0, 3)
+
+  const widgetState: Record<string, boolean> = {
+    'blog-detail-related-category': true,
+    'blog-detail-related-tags': true,
+  }
+
+  try {
+    const widgetSnapshot = await db.collection('layout_widgets').get()
+    widgetSnapshot.forEach((widgetDoc) => {
+      const widgetData = widgetDoc.data() as { active?: boolean }
+      if (widgetDoc.id in widgetState) {
+        widgetState[widgetDoc.id] = widgetData.active ?? true
+      }
+    })
+  } catch (error) {
+    console.error('Error fetching blog detail widgets:', error)
+  }
+
+  return { post, relatedPosts, tagRelatedPosts, widgetState }
+}
+
+async function getPublishedJobs() {
+  const db = getFirebaseAdminDb()
+  const jobsSnapshot = await db.collection('jobs').get()
+
+  return sortManualJobs(
+    jobsSnapshot.docs
+      .map((doc) => mapManualJobRecord(doc.id, doc.data() as Record<string, unknown>))
+      .filter((job) => job.status === 'published')
+  )
+}
+
+function mapPublicBlogPost(id: string, blogData: Record<string, unknown>): PublicBlogPost {
+  return {
+    id,
+    title: (blogData.title as string) || 'Untitled',
+    slug: (blogData.slug as string) || id,
+    excerpt: typeof blogData.excerpt === 'string' ? blogData.excerpt : undefined,
+    content: typeof blogData.content === 'string' ? blogData.content : undefined,
+    author: typeof blogData.author === 'string' ? blogData.author : undefined,
+    category: typeof blogData.category === 'string' ? blogData.category : undefined,
+    tags: Array.isArray(blogData.tags) ? (blogData.tags as string[]).filter(Boolean) : [],
+    createdAt: serializeDateValue(blogData.createdAt),
+    updatedAt: serializeDateValue(blogData.updatedAt),
+    featuredImage: typeof blogData.featuredImage === 'string' ? blogData.featuredImage : undefined,
+    image: typeof blogData.image === 'string' ? blogData.image : undefined,
+    metaTitle: typeof blogData.metaTitle === 'string' ? blogData.metaTitle : undefined,
+    metaDescription: typeof blogData.metaDescription === 'string' ? blogData.metaDescription : undefined,
+  }
+}
+
+function mergeHomepageConfig(base: HomepageConfig, incoming?: Partial<HomepageConfig>): HomepageConfig {
+  if (!incoming) {
+    return base
+  }
+
+  return {
+    ...base,
+    ...incoming,
+    hero: { ...base.hero, ...(incoming.hero || {}) },
+    stats: {
+      ...base.stats,
+      ...(incoming.stats || {}),
+      items: incoming.stats?.items || base.stats.items,
+    },
+    features: {
+      ...base.features,
+      ...(incoming.features || {}),
+      items: incoming.features?.items || base.features.items,
+    },
+    howItWorks: {
+      ...base.howItWorks,
+      ...(incoming.howItWorks || {}),
+      steps: incoming.howItWorks?.steps || base.howItWorks.steps,
+    },
+    testimonials: {
+      ...base.testimonials,
+      ...(incoming.testimonials || {}),
+      items: incoming.testimonials?.items || base.testimonials.items,
+    },
+    blogs: { ...base.blogs, ...(incoming.blogs || {}) },
+    jobs: { ...base.jobs, ...(incoming.jobs || {}) },
+    appDownload: { ...base.appDownload, ...(incoming.appDownload || {}) },
+    cta: { ...base.cta, ...(incoming.cta || {}) },
+  }
+}
