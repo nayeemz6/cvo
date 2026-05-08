@@ -681,9 +681,11 @@ export default function ProfilePage() {
     <>
       <main className="mx-auto max-w-6xl px-4 py-12">
         <div className="mb-8 space-y-2">
-          <Button variant="ghost" className="mb-2 px-0" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4" />
-            Back
+          <Button asChild variant="ghost" className="mb-2 px-0">
+            <Link href="/">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Home
+            </Link>
           </Button>
           <h1 className="font-serif text-4xl">My Profile</h1>
           <p className="max-w-2xl text-muted-foreground">

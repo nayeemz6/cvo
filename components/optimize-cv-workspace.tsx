@@ -5,13 +5,12 @@ import { doc, getDoc } from 'firebase/firestore'
 import {
   ArrowLeft,
   Check,
+  Download,
   Eye,
   FileStack,
-  History,
   Loader2,
   RefreshCcw,
   Sparkles,
-  Trash2,
   Upload,
   Wand2,
 } from 'lucide-react'
@@ -21,7 +20,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -41,7 +39,6 @@ import { getBuildCv, listBuildCvs } from '@/lib/services/build-cv-service'
 import {
   analyzeJobFit,
   applyRewrites,
-  clearOptimizeHistory,
   downloadFinalOptimizedCvPdf,
   extractCvText,
   getFinalPreviewHtml,
@@ -95,22 +92,21 @@ interface OptimizeHistoryState {
   targetRole: string
 }
 
+interface OptimizerProgressStep {
+  id: 'source' | 'job' | 'analysis' | 'rewrites' | 'preview'
+  label: string
+  description: string
+  completed: boolean
+  active: boolean
+  enabled: boolean
+}
+
 const DEFAULT_SETTINGS: OptimizeSettingsState = {
   showSuggestions: true,
   rewriteFlow: true,
   strictGrounding: true,
   showParsedCv: true,
   showMatchDetails: true,
-  rewriteTone: 'professional',
-  rewriteStyle: 'ATS-safe',
-}
-
-const GENERAL_MODE_SETTINGS: OptimizeSettingsState = {
-  showSuggestions: true,
-  rewriteFlow: true,
-  strictGrounding: true,
-  showParsedCv: false,
-  showMatchDetails: false,
   rewriteTone: 'professional',
   rewriteStyle: 'ATS-safe',
 }
@@ -148,6 +144,78 @@ function readStringArray(value: unknown) {
     .filter(Boolean)
 }
 
+function readTextList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value
+      .flatMap((item) => readTextList(item))
+      .filter(Boolean)
+  }
+
+  const text = readApiText(value)
+  if (!text) {
+    return []
+  }
+
+  const trimmed = text.trim()
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    const quotedItems = [...trimmed.matchAll(/['"]([^'"]+)['"]/g)]
+      .map((match) => match[1]?.trim() || '')
+      .filter(Boolean)
+
+    if (quotedItems.length > 0) {
+      return quotedItems
+    }
+  }
+
+  return trimmed
+    .split(/\r?\n/)
+    .map((item) => item.replace(/^[-*]\s*/, '').trim())
+    .filter(Boolean)
+}
+
+function pickFirstTextList(...values: unknown[]) {
+  for (const value of values) {
+    const candidate = readTextList(value)
+    if (candidate.length > 0) {
+      return candidate
+    }
+  }
+
+  return []
+}
+
+function formatTextListValue(value: unknown) {
+  return readTextList(value).join('\n')
+}
+
+function escapeHtmlText(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function decodeBasicHtmlText(value: string) {
+  return value
+    .replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&quot;|&#34;/g, '"')
+    .replace(/&amp;/g, '&')
+}
+
+function sanitizeArrayLiteralHtml(value: string) {
+  return value.replace(/<li([^>]*)>\s*(\[[\s\S]*?\])\s*<\/li>/g, (match, attributes: string, literal: string) => {
+    const items = readTextList(decodeBasicHtmlText(literal))
+
+    if (items.length === 0) {
+      return match
+    }
+
+    return items.map((item) => `<li${attributes}>${escapeHtmlText(item)}</li>`).join('')
+  })
+}
+
 function readRecordArray(value: unknown) {
   return readArray(value)
     .map((item) => readRecord(item))
@@ -163,6 +231,48 @@ function pickFirstString(...values: unknown[]) {
   }
 
   return ''
+}
+
+function readApiText(value: unknown): string {
+  const directText = readString(value)
+  if (directText) {
+    return directText
+  }
+
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
+  }
+
+  const record = readRecord(value)
+  if (!record) {
+    return ''
+  }
+
+  return (
+    readApiText(record.value) ||
+    readApiText(record.text) ||
+    readApiText(record.content) ||
+    readApiText(record.rewritten) ||
+    readApiText(record.rewritten_text) ||
+    readApiText(record.rewrite_text) ||
+    readApiText(record.suggested_change) ||
+    readApiText(record.suggested_text) ||
+    readApiText(record.new_text) ||
+    readApiText(record.new_content) ||
+    readApiText(record.replacement) ||
+    readApiText(record.replacement_text) ||
+    readApiText(record.optimized_text) ||
+    readApiText(record.optimized_content) ||
+    readApiText(record.improved_text) ||
+    readApiText(record.improved_version) ||
+    readApiText(record.after) ||
+    readApiText(record.proposed) ||
+    readApiText(record.proposal) ||
+    readApiText(record.requirement) ||
+    readApiText(record.title) ||
+    readApiText(record.name) ||
+    readApiText(record.notes)
+  )
 }
 
 function pickFirstRecord(...values: unknown[]) {
@@ -204,10 +314,27 @@ function toTitleCase(value: string) {
   }
 
   return value
-    .split(/[_-]/)
+    .split(/[_\s-]+/)
     .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .map((part) => {
+      const lower = part.toLowerCase()
+
+      if (['ai', 'ats', 'cv', 'api', 'pdf', 'url', 'uk', 'us'].includes(lower)) {
+        return lower.toUpperCase()
+      }
+
+      return lower.charAt(0).toUpperCase() + lower.slice(1)
+    })
     .join(' ')
+}
+
+function formatReadableLabel(value: unknown) {
+  const text = readApiText(value)
+  if (!text) {
+    return ''
+  }
+
+  return /^[a-z0-9_\s-]+$/i.test(text) ? toTitleCase(text) : text
 }
 
 function normalizeSavedDraftIds(value: unknown) {
@@ -269,6 +396,19 @@ function normalizeSavedBuildCvSource(cvId: string, value: unknown): SavedBuildCv
   const projects = readRecordArray(record.projects)
   const certifications = readRecordArray(record.certifications)
   const additionalSections = readRecordArray(record.additional_sections)
+  const normalizedProjects = projects.map((entry) => {
+    const descriptionText = pickFirstString(entry.description_final, entry.description_ai, entry.description_raw, entry.description)
+    const bullets = pickFirstTextList(entry.final_bullets, entry.ai_generated_bullets, entry.bullets, descriptionText)
+
+    return {
+      name: readString(entry.name) || undefined,
+      role: readString(entry.role) || undefined,
+      description: bullets.length <= 1 ? descriptionText || undefined : undefined,
+      bullets,
+      technologies: readStringArray(entry.technologies),
+      link: readString(entry.link) || undefined,
+    }
+  })
 
   const summary =
     pickFirstString(target.summary_final, target.summary_ai, target.summary_raw, target.summary) ||
@@ -295,10 +435,10 @@ function normalizeSavedBuildCvSource(cvId: string, value: unknown): SavedBuildCv
         .filter(Boolean)
         .join('\n')
     ),
-    ...projects.map((entry) =>
+    ...normalizedProjects.map((entry) =>
       [
         [readString(entry.name), readString(entry.role)].filter(Boolean).join(' - '),
-        pickFirstString(entry.description_final, entry.description_ai, entry.description_raw, entry.description),
+        ...readTextList(entry.bullets),
         readStringArray(entry.technologies).join(', '),
       ]
         .filter(Boolean)
@@ -348,13 +488,7 @@ function normalizeSavedBuildCvSource(cvId: string, value: unknown): SavedBuildCv
       details: pickFirstString(entry.details_final, entry.details_ai, entry.details_raw, entry.details) || undefined,
     })),
     skills: pickFirstStringArray(skills.skills, skills.skills_final, skills.skills_ai_suggested, skills.skills_raw),
-    projects: projects.map((entry) => ({
-      name: readString(entry.name) || undefined,
-      role: readString(entry.role) || undefined,
-      description: pickFirstString(entry.description_final, entry.description_ai, entry.description_raw, entry.description) || undefined,
-      technologies: readStringArray(entry.technologies),
-      link: readString(entry.link) || undefined,
-    })),
+    projects: normalizedProjects,
     certifications: certifications.map((entry) => ({
       name: readString(entry.name) || undefined,
       issuer: readString(entry.issuer) || undefined,
@@ -373,6 +507,34 @@ function normalizeSavedBuildCvSource(cvId: string, value: unknown): SavedBuildCv
     structuredCv,
     rawDraft: record,
   }
+}
+
+function normalizeStructuredCvLists(value: Record<string, unknown>) {
+  const normalized: Record<string, unknown> = { ...value }
+
+  const workExperience = readRecordArray(value.work_experience || value.experience)
+  if (workExperience.length > 0) {
+    normalized.work_experience = workExperience.map((entry) => ({
+      ...entry,
+      bullets: pickFirstTextList(entry.bullets, entry.final_bullets, entry.ai_generated_bullets),
+    }))
+  }
+
+  const projects = readRecordArray(value.projects)
+  if (projects.length > 0) {
+    normalized.projects = projects.map((entry) => {
+      const descriptionText = pickFirstString(entry.description)
+      const bullets = pickFirstTextList(entry.bullets, entry.description)
+
+      return {
+        ...entry,
+        description: bullets.length <= 1 ? descriptionText || undefined : undefined,
+        bullets,
+      }
+    })
+  }
+
+  return normalized
 }
 
 function extractTextFromResponse(value: unknown) {
@@ -468,7 +630,32 @@ function getRewriteId(rewrite: Record<string, unknown>) {
 
 function getEditedRewriteValue(rewrite: Record<string, unknown>, editedRewrites: Record<string, string>) {
   const rewriteId = getRewriteId(rewrite)
-  return readString(editedRewrites[rewriteId]) || pickFirstString(rewrite.rewritten, rewrite.content, rewrite.suggested_change)
+  const editedValue = formatTextListValue(editedRewrites[rewriteId])
+
+  if (editedValue) {
+    return editedValue
+  }
+
+  return pickFirstTextList(
+    rewrite.rewritten,
+    rewrite.rewritten_text,
+    rewrite.rewrite_text,
+    rewrite.suggested_change,
+    rewrite.suggested_text,
+    rewrite.new_text,
+    rewrite.new_content,
+    rewrite.replacement,
+    rewrite.replacement_text,
+    rewrite.optimized_text,
+    rewrite.optimized_content,
+    rewrite.improved_text,
+    rewrite.improved_version,
+    rewrite.after,
+    rewrite.proposed,
+    rewrite.proposal,
+    rewrite.content
+  )
+    .join('\n')
 }
 
 function collectAcceptedRewriteTexts(rewrites: Record<string, unknown>[], acceptedRewriteIds: string[], editedRewrites: Record<string, string>) {
@@ -476,6 +663,54 @@ function collectAcceptedRewriteTexts(rewrites: Record<string, unknown>[], accept
     .filter((rewrite) => acceptedRewriteIds.includes(getRewriteId(rewrite)))
     .map((rewrite) => getEditedRewriteValue(rewrite, editedRewrites))
     .filter(Boolean)
+}
+
+function normalizeRewriteForApply(rewrite: Record<string, unknown>, editedRewrites: Record<string, string>) {
+  const rewriteId = getRewriteId(rewrite)
+  const section = pickFirstString(rewrite.section)
+  const rewritten = getEditedRewriteValue(rewrite, editedRewrites)
+  const suggestionId = pickFirstString(rewrite.suggestion_id)
+  const targetItemId = pickFirstString(rewrite.target_item_id)
+  const targetBulletIndex = readNumber(rewrite.target_bullet_index)
+
+  if (!rewriteId || !section || !rewritten) {
+    return null
+  }
+
+  const payload: {
+    rewrite_id: string
+    suggestion_id?: string | null
+    section: string
+    target_item_id?: string | null
+    target_bullet_index?: number | null
+    rewritten: string
+  } = {
+    rewrite_id: rewriteId,
+    section,
+    rewritten,
+  }
+
+  if (suggestionId) {
+    payload.suggestion_id = suggestionId
+  }
+
+  if (targetItemId) {
+    payload.target_item_id = targetItemId
+  }
+
+  if (targetBulletIndex !== null) {
+    payload.target_bullet_index = targetBulletIndex
+  }
+
+  return payload
+}
+
+function isGeneratedRewrite(rewrite: Record<string, unknown>) {
+  return pickFirstString(rewrite.status) === 'success' && Boolean(getEditedRewriteValue(rewrite, {}).trim())
+}
+
+function isIncompleteRewrite(rewrite: Record<string, unknown>) {
+  return !isGeneratedRewrite(rewrite)
 }
 
 function hasHistoryContent(historyState: OptimizeHistoryState | null) {
@@ -495,24 +730,10 @@ function hasHistoryContent(historyState: OptimizeHistoryState | null) {
   )
 }
 
-function formatTimestamp(value: string) {
-  if (!value) {
-    return ''
-  }
-
-  const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString()
-}
-
 function renderValueList(value: unknown) {
   return readArray(value)
     .map((item) => {
-      if (typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean') {
-        return String(item).trim()
-      }
-
-      const record = readRecord(item)
-      return record ? pickFirstString(record.requirement, record.title, record.name, record.text, record.notes) || JSON.stringify(record) : ''
+      return readApiText(item)
     })
     .filter(Boolean)
 }
@@ -547,7 +768,7 @@ function StructuredCvSection({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-serif text-xl font-semibold text-foreground">{title}</h3>
-        <Badge variant="outline">{items.length}</Badge>
+        <Badge variant="outline" className="shrink-0">{items.length}</Badge>
       </div>
       <div className="space-y-2">
         {items.map((item, index) => {
@@ -560,8 +781,8 @@ function StructuredCvSection({
                 highlighted ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-border bg-background text-foreground'
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <p className="whitespace-pre-wrap">{item}</p>
+              <div className="flex min-w-0 items-start justify-between gap-3">
+                <p className="min-w-0 whitespace-pre-wrap break-words">{item}</p>
                 {highlighted ? <Badge className="shrink-0 bg-amber-500 text-white hover:bg-amber-500">Updated</Badge> : null}
               </div>
             </div>
@@ -572,11 +793,10 @@ function StructuredCvSection({
   )
 }
 
-export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 'advanced' }) {
+export function OptimizeCvWorkspace() {
   const { user, profile } = useUserAuth()
   const { isPremiumUser, openPremiumDialog, premiumEnabled, premiumSettings } = usePremium()
   const [loginOpen, setLoginOpen] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
   const [previewMode, setPreviewMode] = useState(false)
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -587,7 +807,6 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
   const [wallet, setWallet] = useState<WalletResponse | null>(null)
   const [savedBuildSource, setSavedBuildSource] = useState<SavedBuildCvSource | null>(null)
   const [buildSourceLoading, setBuildSourceLoading] = useState(false)
-  const [historyLoading, setHistoryLoading] = useState(false)
   const [historyState, setHistoryState] = useState<OptimizeHistoryState | null>(null)
   const [historyReady, setHistoryReady] = useState(false)
   const [sourceType, setSourceType] = useState<OptimizeSourceType>('upload')
@@ -608,13 +827,11 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
   const [analyzeLoading, setAnalyzeLoading] = useState(false)
   const [rewriteLoading, setRewriteLoading] = useState(false)
   const [applyLoading, setApplyLoading] = useState(false)
-  const [clearLoading, setClearLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [usageStatus, setUsageStatus] = useState<Awaited<ReturnType<typeof getToolUsageStatus>> | null>(null)
   const saveTimerRef = useRef<number | null>(null)
-  const isGeneralMode = mode === 'general'
-  const effectiveSettings = isGeneralMode ? GENERAL_MODE_SETTINGS : settings
+  const effectiveSettings = settings
 
   const unlockedTemplateIds = useMemo(() => readStringArray(wallet?.unlocked_templates), [wallet])
   const accessibleTemplates = useMemo(
@@ -627,17 +844,20 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
     () => collectAcceptedRewriteTexts(rewriteCandidates, acceptedRewriteIds, editedRewrites),
     [acceptedRewriteIds, editedRewrites, rewriteCandidates]
   )
+  const generatedRewriteCandidates = useMemo(
+    () => rewriteCandidates.filter(isGeneratedRewrite),
+    [rewriteCandidates]
+  )
+  const incompleteRewriteCandidates = useMemo(
+    () => rewriteCandidates.filter(isIncompleteRewrite),
+    [rewriteCandidates]
+  )
   const optimizedSourceAvailable = Boolean(rewriteCandidates.length || finalStructuredCv || finalRenderText || hasHistoryContent(historyState))
   const showOptimizedSourceCard = optimizedSourceAvailable
   const showBuildSourceCard = !buildSourceLoading && Boolean(savedBuildSource)
   const showOnlyUploadSource = !showOptimizedSourceCard && !showBuildSourceCard
   const limitEnabled = premiumSettings.cvOptimizerDailyLimitEnabled
   const hasUnlimitedAccess = premiumEnabled && isPremiumUser
-  const historyHasOutputs = {
-    analysis: Boolean(historyState?.jobAnalysis || historyState?.matchReport || historyState?.normalizedCv),
-    rewrites: Boolean(historyState?.rewrites.length),
-    final: Boolean(historyState?.finalStructuredCv || historyState?.finalRenderText),
-  }
 
   useEffect(() => {
     let active = true
@@ -791,7 +1011,6 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
         return
       }
 
-      setHistoryLoading(true)
       setHistoryReady(false)
 
       try {
@@ -831,7 +1050,6 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
         }
       } finally {
         if (active) {
-          setHistoryLoading(false)
           setHistoryReady(true)
         }
       }
@@ -907,10 +1125,10 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
       setPreviewError('')
 
       try {
-      const html = await getFinalPreviewHtml(selectedFinalTemplateId)
+        const html = await getFinalPreviewHtml(selectedFinalTemplateId)
 
         if (active) {
-          setPreviewHtml(html)
+          setPreviewHtml(sanitizeArrayLiteralHtml(html))
         }
       } catch (previewLoadError) {
         if (active) {
@@ -941,28 +1159,6 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
       setSourceType('upload')
     }
   }, [buildSourceLoading, optimizedSourceAvailable, savedBuildSource, sourceType])
-
-  const resetSessionState = () => {
-    setJobDescription('')
-    setAnalysisNormalizedCv(null)
-    setJobAnalysis(null)
-    setMatchReport(null)
-    setSuggestions([])
-    setSelectedSuggestionIds([])
-    setRewriteCandidates([])
-    setAcceptedRewriteIds([])
-    setRejectedRewriteIds([])
-    setEditedRewrites({})
-    setFinalStructuredCv(null)
-    setFinalRenderText('')
-    setHistoryState(null)
-    setPreviewHtml('')
-    setPreviewError('')
-    setPreviewMode(false)
-    setSelectedFinalTemplateId(normalizeCvTemplateId(DEFAULT_CV_TEMPLATES[0].id, selectableTemplates))
-    setUploadedFile(null)
-    setSourceType(savedBuildSource ? 'build' : 'upload')
-  }
 
   const requireSignedIn = () => {
     if (user) {
@@ -1150,174 +1346,6 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
     }
   }
 
-  const handleGeneralOptimize = async () => {
-    if (!requireSignedIn()) {
-      return
-    }
-
-    if (!jobDescription.trim()) {
-      setError('Paste the job description before optimizing.')
-      setSuccess('')
-      return
-    }
-
-    setAnalyzeLoading(true)
-    setRewriteLoading(true)
-    setApplyLoading(true)
-    setError('')
-    setSuccess('')
-
-    try {
-      const usageResult = await consumeToolUsage({
-        tool: 'cvOptimizer',
-        userId: user?.uid,
-        isPremiumUser,
-        premiumSettings,
-      })
-
-      setUsageStatus(usageResult.status)
-
-      if (!usageResult.allowed) {
-        const limitMessage =
-          usageResult.status.limit === null
-            ? 'Daily usage is currently unavailable.'
-            : premiumEnabled
-              ? `You have reached your ${usageResult.status.limit} free CV Optimizer runs for today. Upgrade to Pro for unlimited access.`
-              : `You have used all ${usageResult.status.limit} free CV Optimizer runs for today. Please come back tomorrow.`
-
-        setError(limitMessage)
-        setSuccess('')
-
-        if (premiumEnabled) {
-          openPremiumDialog()
-        }
-
-        return
-      }
-
-      const { rawCvText, structuredCv, targetRole } = await resolveAnalysisSource()
-      const analysisResponse = await analyzeJobFit({
-        raw_cv_text: rawCvText || undefined,
-        structured_cv: structuredCv || undefined,
-        job_description: jobDescription.trim(),
-        target_role: targetRole || undefined,
-        options: {
-          strict_mode: GENERAL_MODE_SETTINGS.strictGrounding,
-          include_suggestions: true,
-          include_scores: true,
-          include_keyword_gaps: true,
-        },
-      })
-
-      const normalizedAnalysis = normalizeAnalysisResponse(analysisResponse)
-
-      if (!normalizedAnalysis.normalizedCv || !normalizedAnalysis.jobAnalysis || !normalizedAnalysis.matchReport) {
-        throw new Error('The backend did not return complete analysis data for general mode.')
-      }
-
-      applyAnalysisState(normalizedAnalysis)
-
-      const autoSelectedSuggestionIds = normalizedAnalysis.suggestions
-        .map((suggestion) => getSuggestionId(suggestion))
-        .filter(Boolean)
-
-      if (autoSelectedSuggestionIds.length === 0) {
-        throw new Error('The backend did not return any suggestions to build an optimized CV.')
-      }
-
-      setSelectedSuggestionIds(autoSelectedSuggestionIds)
-
-      const rewriteResponse = await rewriteSections({
-        normalized_cv: normalizedAnalysis.normalizedCv,
-        job_analysis: normalizedAnalysis.jobAnalysis,
-        match_report: normalizedAnalysis.matchReport,
-        section_suggestions: normalizedAnalysis.suggestions,
-        selected_suggestion_ids: autoSelectedSuggestionIds,
-        selected_targets: normalizedAnalysis.suggestions
-          .filter((suggestion) => autoSelectedSuggestionIds.includes(getSuggestionId(suggestion)))
-          .map((suggestion) => ({
-            section: pickFirstString(suggestion.section),
-            target_item_id: pickFirstString(suggestion.target_item_id) || null,
-            target_bullet_index: readNumber(suggestion.target_bullet_index),
-            suggestion_id: getSuggestionId(suggestion) || null,
-          })),
-        options: {
-          tone: GENERAL_MODE_SETTINGS.rewriteTone,
-          style: GENERAL_MODE_SETTINGS.rewriteStyle,
-          spelling: 'uk',
-          max_length: 'medium',
-          preserve_brevity: true,
-          strict_grounding: GENERAL_MODE_SETTINGS.strictGrounding,
-        },
-      })
-
-      const normalizedRewrites = normalizeRewriteResponse(rewriteResponse)
-
-      if (normalizedRewrites.rewrites.length === 0) {
-        throw new Error('The backend did not return rewrite candidates.')
-      }
-
-      applyRewriteState(normalizedRewrites, autoSelectedSuggestionIds)
-
-      const autoAcceptedRewriteIds = normalizedRewrites.rewrites
-        .map((rewrite) => getRewriteId(rewrite))
-        .filter(Boolean)
-
-      if (autoAcceptedRewriteIds.length === 0) {
-        throw new Error('The backend did not return any valid rewrites to apply.')
-      }
-
-      setAcceptedRewriteIds(autoAcceptedRewriteIds)
-
-      const applyResponse = await applyRewrites({
-        normalized_cv: normalizedAnalysis.normalizedCv,
-        rewrites: normalizedRewrites.rewrites,
-        accepted_rewrite_ids: autoAcceptedRewriteIds,
-        accepted_rewrites: normalizedRewrites.rewrites.filter((rewrite) =>
-          autoAcceptedRewriteIds.includes(getRewriteId(rewrite))
-        ),
-        merge_strategy: 'replace',
-        edited_rewrites: {},
-      })
-
-      const normalizedApply = normalizeApplyResponse(applyResponse)
-
-      if (!normalizedApply.finalStructuredCv && !normalizedApply.finalRenderText) {
-        throw new Error('The backend did not return an optimized CV preview.')
-      }
-
-      setFinalStructuredCv(normalizedApply.finalStructuredCv)
-      setFinalRenderText(normalizedApply.finalRenderText)
-      setHistoryState((current) =>
-        current
-          ? {
-              ...current,
-              selectedSuggestionIds: autoSelectedSuggestionIds,
-              rewrites: normalizedRewrites.rewrites,
-              acceptedRewriteIds: autoAcceptedRewriteIds,
-              rejectedRewriteIds: [],
-              editedRewrites: {},
-              finalStructuredCv: normalizedApply.finalStructuredCv,
-              finalRenderText: normalizedApply.finalRenderText,
-              finalTemplateId: selectedFinalTemplateId,
-            }
-          : current
-      )
-      setSuccess('Your CV has been optimized.')
-    } catch (generalOptimizeError) {
-        setError(
-          normalizeWebToolErrorMessage(
-            generalOptimizeError,
-            'CV Optimizer is temporarily unavailable right now. Please try again shortly.'
-          )
-        )
-    } finally {
-      setAnalyzeLoading(false)
-      setRewriteLoading(false)
-      setApplyLoading(false)
-    }
-  }
-
   const handleGenerateRewrite = async () => {
     if (!requireSignedIn()) {
       return
@@ -1371,7 +1399,15 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
       }
 
       applyRewriteState(normalized, selectedSuggestionIds)
-      setSuccess('Rewrite candidates are ready.')
+      const generatedCount = normalized.rewrites.filter(isGeneratedRewrite).length
+      const incompleteCount = normalized.rewrites.length - generatedCount
+      setSuccess(
+        generatedCount > 0
+          ? incompleteCount > 0
+            ? `${generatedCount} generated rewrite${generatedCount === 1 ? '' : 's'} ready. ${incompleteCount} candidate${incompleteCount === 1 ? '' : 's'} need more evidence or user input.`
+            : 'Rewrite candidates are ready.'
+          : 'The API did not generate rewrite text for the selected suggestions. Try suggestions with existing CV evidence or turn off Strict grounding.'
+      )
     } catch (rewriteError) {
         setError(
           normalizeWebToolErrorMessage(
@@ -1406,35 +1442,30 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
     setSuccess('')
 
     try {
-      const acceptedRewrites = rewriteCandidates
-        .filter((rewrite) => acceptedRewriteIds.includes(getRewriteId(rewrite)))
-        .map((rewrite) => {
-          const rewriteId = getRewriteId(rewrite)
-          const editedValue = readString(editedRewrites[rewriteId])
+      const acceptedPayload = buildAcceptedRewritePayload()
 
-          return editedValue ? { ...rewrite, rewritten: editedValue } : rewrite
-        })
+      if (!acceptedPayload) {
+        setError('One or more accepted rewrites are missing rewrite text or section data. Add rewrite text or unaccept the empty candidates before applying changes.')
+        setSuccess('')
+        return
+      }
 
       const response = await applyRewrites({
-        normalized_cv: analysisNormalizedCv,
-        rewrites: rewriteCandidates.map((rewrite) => {
-          const rewriteId = getRewriteId(rewrite)
-          const editedValue = readString(editedRewrites[rewriteId])
-          return editedValue ? { ...rewrite, rewritten: editedValue } : rewrite
-        }),
-        accepted_rewrite_ids: acceptedRewriteIds,
-        accepted_rewrites: acceptedRewrites,
+        normalized_cv: normalizeStructuredCvLists(analysisNormalizedCv),
+        accepted_rewrites: acceptedPayload,
         merge_strategy: 'replace',
-        edited_rewrites: editedRewrites,
       })
 
       const normalized = normalizeApplyResponse(response)
+      const nextFinalStructuredCv = normalized.finalStructuredCv
+        ? normalizeStructuredCvLists(normalized.finalStructuredCv)
+        : null
 
-      if (!normalized.finalStructuredCv && !normalized.finalRenderText) {
+      if (!nextFinalStructuredCv && !normalized.finalRenderText) {
         throw new Error('The backend did not return an optimized CV preview.')
       }
 
-      setFinalStructuredCv(normalized.finalStructuredCv)
+      setFinalStructuredCv(nextFinalStructuredCv)
       setFinalRenderText(normalized.finalRenderText)
       setHistoryState((current) =>
         current
@@ -1444,7 +1475,7 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
               acceptedRewriteIds,
               rejectedRewriteIds,
               editedRewrites,
-              finalStructuredCv: normalized.finalStructuredCv,
+              finalStructuredCv: nextFinalStructuredCv,
               finalRenderText: normalized.finalRenderText,
               finalTemplateId: selectedFinalTemplateId,
             }
@@ -1463,24 +1494,14 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
     }
   }
 
-  const handleClear = async () => {
-    if (!requireSignedIn()) {
-      return
-    }
+  const buildAcceptedRewritePayload = () => {
+    const acceptedCandidates = rewriteCandidates
+      .filter((rewrite) => acceptedRewriteIds.includes(getRewriteId(rewrite)))
+    const acceptedRewrites = acceptedCandidates
+      .map((rewrite) => normalizeRewriteForApply(rewrite, editedRewrites))
+      .filter((rewrite): rewrite is NonNullable<typeof rewrite> => Boolean(rewrite))
 
-    setClearLoading(true)
-    setError('')
-    setSuccess('')
-
-    try {
-      await clearOptimizeHistory()
-      resetSessionState()
-      setSuccess('Optimize CV session cleared.')
-    } catch (clearError) {
-      setError(getErrorMessage(clearError))
-    } finally {
-      setClearLoading(false)
-    }
+    return acceptedRewrites.length === acceptedCandidates.length ? acceptedRewrites : null
   }
 
   const handleDownloadPreview = async () => {
@@ -1488,6 +1509,29 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
     setDownloadingPreview(true)
 
     try {
+      if (analysisNormalizedCv && acceptedRewriteIds.length > 0 && rewriteCandidates.length > 0) {
+        const acceptedPayload = buildAcceptedRewritePayload()
+
+        if (!acceptedPayload) {
+          throw new Error('One or more accepted rewrites are missing rewrite text or section data. Add rewrite text or unaccept the empty candidates before downloading.')
+        }
+
+        const response = await applyRewrites({
+          normalized_cv: normalizeStructuredCvLists(analysisNormalizedCv),
+          accepted_rewrites: acceptedPayload,
+          merge_strategy: 'replace',
+        })
+        const normalized = normalizeApplyResponse(response)
+
+        if (normalized.finalStructuredCv) {
+          setFinalStructuredCv(normalizeStructuredCvLists(normalized.finalStructuredCv))
+        }
+
+        if (normalized.finalRenderText) {
+          setFinalRenderText(normalized.finalRenderText)
+        }
+      }
+
       const result = await downloadFinalOptimizedCvPdf(selectedFinalTemplateId)
 
       if (result.mode === 'url') {
@@ -1510,10 +1554,145 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
     }
   }
 
+  const hasSelectedCvSource =
+    sourceType === 'upload'
+      ? Boolean(uploadedFile)
+      : sourceType === 'build'
+        ? Boolean(savedBuildSource)
+        : optimizedSourceAvailable
+  const hasJobDescription = Boolean(jobDescription.trim())
+  const hasAnalysis = Boolean(jobAnalysis || matchReport || analysisNormalizedCv)
+  const hasRewrites = rewriteCandidates.length > 0
+  const hasOptimizedResult = Boolean(finalStructuredCv || finalRenderText)
+  const activeProgressStep: OptimizerProgressStep['id'] = previewMode
+    ? 'preview'
+    : !hasSelectedCvSource
+      ? 'source'
+      : !hasJobDescription
+        ? 'job'
+        : !hasAnalysis
+          ? 'analysis'
+          : !hasRewrites
+            ? 'rewrites'
+            : !hasOptimizedResult
+              ? 'rewrites'
+              : 'preview'
+  const progressSteps: OptimizerProgressStep[] = [
+    {
+      id: 'source',
+      label: 'CV Source',
+      description: 'Choose upload, saved CV, or optimized CV.',
+      completed: hasSelectedCvSource,
+      active: activeProgressStep === 'source',
+      enabled: true,
+    },
+    {
+      id: 'job',
+      label: 'Job Description',
+      description: 'Paste the target role details.',
+      completed: hasJobDescription,
+      active: activeProgressStep === 'job',
+      enabled: hasSelectedCvSource,
+    },
+    {
+      id: 'analysis',
+      label: 'Analysis',
+      description: 'Review fit, gaps, and parsed CV data.',
+      completed: hasAnalysis,
+      active: activeProgressStep === 'analysis',
+      enabled: hasSelectedCvSource && hasJobDescription,
+    },
+    {
+      id: 'rewrites',
+      label: 'Rewrites',
+      description: 'Generate and accept improved sections.',
+      completed: hasOptimizedResult,
+      active: activeProgressStep === 'rewrites',
+      enabled: hasAnalysis,
+    },
+    {
+      id: 'preview',
+      label: 'Preview & Download',
+      description: 'Check the final CV and export PDF.',
+      completed: previewMode && hasOptimizedResult,
+      active: activeProgressStep === 'preview',
+      enabled: hasOptimizedResult,
+    },
+  ]
+
+  const goToProgressStep = (step: OptimizerProgressStep) => {
+    if (!step.enabled) {
+      return
+    }
+
+    if (step.id === 'preview') {
+      setPreviewMode(true)
+      return
+    }
+
+    setPreviewMode(false)
+    window.setTimeout(() => {
+      document.getElementById(`optimizer-step-${step.id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }, 0)
+  }
+
+  const progressTracker = (
+    <Card className="border-border/70 bg-background p-4 sm:p-5">
+      <div className="overflow-x-auto pb-1">
+        <div className="flex min-w-max items-start gap-3">
+          {progressSteps.map((step, index) => (
+            <div key={step.id} className="flex items-start gap-3">
+              <button
+                type="button"
+                onClick={() => goToProgressStep(step)}
+                disabled={!step.enabled}
+                aria-current={step.active ? 'step' : undefined}
+                className={`group flex w-44 flex-col rounded-lg border p-3 text-left transition sm:w-48 ${
+                  step.active
+                    ? 'border-primary bg-primary/5 shadow-sm'
+                    : step.completed
+                      ? 'border-emerald-200 bg-emerald-50/70 hover:border-emerald-300'
+                      : step.enabled
+                        ? 'border-border bg-background hover:bg-muted/40'
+                        : 'border-border bg-muted/30 opacity-55'
+                }`}
+              >
+                <span
+                  className={`mb-2 flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold ${
+                    step.completed
+                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      : step.active
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-background text-muted-foreground'
+                  }`}
+                >
+                  {step.completed ? <Check className="h-3.5 w-3.5" /> : index + 1}
+                </span>
+                <span className="text-sm font-semibold text-foreground">{step.label}</span>
+                <span className="mt-1 text-xs leading-relaxed text-muted-foreground">{step.description}</span>
+              </button>
+              {index < progressSteps.length - 1 ? (
+                <div
+                  className={`mt-6 h-px w-8 shrink-0 ${
+                    step.completed ? 'bg-emerald-300' : 'bg-border'
+                  }`}
+                  aria-hidden="true"
+                />
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    </Card>
+  )
+
   if (previewMode) {
     return (
       <div className="space-y-6">
-        <Card className="border-border/70 bg-background p-5 sm:p-6">
+        <Card id="optimizer-step-preview" className="scroll-mt-24 border-border/70 bg-background p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-2">
               <Button type="button" variant="ghost" className="h-auto px-0 text-sm" onClick={() => setPreviewMode(false)}>
@@ -1525,25 +1704,35 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
                 <p className="text-sm text-muted-foreground">Switch templates here and export the optimized CV once it looks right.</p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-3 lg:items-end">
+              <div className="flex flex-wrap items-center gap-2">
                 {selectableTemplates.map((template) => (
                   <Button
                     key={template.id}
                     type="button"
-                  size="sm"
-                  variant={selectedFinalTemplateId === template.id ? 'default' : 'outline'}
-                  onClick={() => setSelectedFinalTemplateId(template.id)}
-                >
-                  {template.label}
-                </Button>
-              ))}
-              <Button type="button" variant="outline" onClick={handleDownloadPreview} disabled={downloadingPreview}>
-                {downloadingPreview ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    size="sm"
+                    variant={selectedFinalTemplateId === template.id ? 'default' : 'outline'}
+                    onClick={() => setSelectedFinalTemplateId(template.id)}
+                  >
+                    {template.label}
+                  </Button>
+                ))}
+              </div>
+              <Button
+                type="button"
+                size="lg"
+                className="w-full justify-center gap-2 sm:w-auto"
+                onClick={handleDownloadPreview}
+                disabled={downloadingPreview}
+              >
+                {downloadingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                 Download PDF
               </Button>
             </div>
           </div>
         </Card>
+
+        {progressTracker}
 
         {previewError ? <p className="text-sm text-destructive">{previewError}</p> : null}
 
@@ -1578,76 +1767,17 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
               </p>
             </div>
           </div>
-
-            <div className="flex flex-wrap items-center gap-2 self-start">
-              <Button type="button" variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
-                <History className="mr-2 h-4 w-4" />
-                History
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={handleClear} disabled={clearLoading}>
-              {clearLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-              Clear
-            </Button>
-          </div>
         </div>
       </Card>
 
-      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent className="w-full sm:max-w-lg">
-          <SheetHeader>
-            <SheetTitle>Optimize history</SheetTitle>
-            <SheetDescription>We keep your latest optimize session here so you can resume where you left off.</SheetDescription>
-          </SheetHeader>
-
-          <div className="mt-6 space-y-4">
-            {historyLoading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Loading saved optimize session...
-              </div>
-            ) : historyState && hasHistoryContent(historyState) ? (
-              <Card className="border-border/70 bg-background p-5">
-                <div className="space-y-4 text-sm">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Target role</p>
-                      <p className="mt-1 font-medium text-foreground">{historyState.targetRole || 'Not saved'}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Saved</p>
-                      <p className="mt-1 font-medium text-foreground">{formatTimestamp(historyState.savedAt) || 'Just now'}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Selected suggestions</p>
-                      <p className="mt-1 font-medium text-foreground">{historyState.selectedSuggestionIds.length}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Accepted rewrites</p>
-                      <p className="mt-1 font-medium text-foreground">{historyState.acceptedRewriteIds.length}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {historyHasOutputs.analysis ? <Badge variant="outline">Analysis</Badge> : null}
-                    {historyHasOutputs.rewrites ? <Badge variant="outline">Rewrite candidates</Badge> : null}
-                    {historyHasOutputs.final ? <Badge variant="outline">Final optimized CV</Badge> : null}
-                  </div>
-                </div>
-              </Card>
-            ) : (
-              <div className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
-                No saved optimize session yet.
-              </div>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+      {progressTracker}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {success ? <p className="text-sm text-emerald-700">{success}</p> : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
-          <Card className="border-border/70 bg-background p-5 sm:p-6">
+          <Card id="optimizer-step-source" className="scroll-mt-24 border-border/70 bg-background p-5 sm:p-6">
             <div className="space-y-5">
               <div>
                 <h3 className="font-serif text-2xl font-semibold text-foreground">CV source</h3>
@@ -1735,37 +1865,33 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
             </div>
           </Card>
 
-          <Card className="border-border/70 bg-background p-5 sm:p-6">
+          <Card id="optimizer-step-job" className="scroll-mt-24 border-border/70 bg-background p-5 sm:p-6">
             <div className="space-y-4">
               <div>
                 <h3 className="font-serif text-2xl font-semibold text-foreground">Job description</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {isGeneralMode
-                    ? 'Paste the target role description. General mode will analyze, rewrite, and apply changes in one pass.'
-                    : 'Paste the target role description. Analysis will not run without it.'}
+                  Paste the target role description. Analysis will not run without it.
                 </p>
               </div>
               <Textarea value={jobDescription} onChange={(event) => setJobDescription(event.target.value)} placeholder="Paste the full job description here" className="min-h-52" />
               <Button
                 type="button"
                 size="lg"
-                onClick={isGeneralMode ? handleGeneralOptimize : handleAnalyze}
+                onClick={handleAnalyze}
                 disabled={analyzeLoading || rewriteLoading || applyLoading}
               >
                 {analyzeLoading || rewriteLoading || applyLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : isGeneralMode ? (
-                  <Sparkles className="mr-2 h-4 w-4" />
                 ) : (
                   <RefreshCcw className="mr-2 h-4 w-4" />
                 )}
-                {isGeneralMode ? 'Optimize CV' : 'Run analysis'}
+                Run analysis
               </Button>
             </div>
           </Card>
 
           {jobAnalysis ? (
-            <Card className="border-border/70 bg-background p-5 sm:p-6">
+            <Card id="optimizer-step-analysis" className="scroll-mt-24 border-border/70 bg-background p-5 sm:p-6">
               <div className="space-y-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -1786,7 +1912,9 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
                   ].map(([label, value]) => (
                     <div key={label} className="rounded-2xl border border-border bg-muted/20 p-4">
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-                      <p className="mt-2 text-sm font-medium text-foreground">{value || 'Not detected'}</p>
+                      <p className="mt-2 break-words text-sm font-medium text-foreground">
+                        {formatReadableLabel(value) || 'Not detected'}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -1809,7 +1937,11 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
                     <h3 className="font-serif text-2xl font-semibold text-foreground">Parsed CV</h3>
                     <p className="mt-1 text-sm text-muted-foreground">Review the normalized CV data the backend extracted before generating rewrites.</p>
                   </div>
-                  {pickFirstString(analysisNormalizedCv.parser_source) ? <Badge variant="outline">{pickFirstString(analysisNormalizedCv.parser_source)}</Badge> : null}
+                  {pickFirstString(analysisNormalizedCv.parser_source) ? (
+                    <Badge variant="outline" className="max-w-full whitespace-normal break-words text-left">
+                      {formatReadableLabel(analysisNormalizedCv.parser_source)}
+                    </Badge>
+                  ) : null}
                 </div>
                 <StructuredCvSection title="Professional summary" items={[pickFirstString(analysisNormalizedCv.professional_summary, analysisNormalizedCv.summary)].filter(Boolean)} acceptedTexts={acceptedTexts} />
                 <StructuredCvSection title="Skills" items={Object.entries(readRecord(analysisNormalizedCv.skills) || {}).flatMap(([key, val]) => readStringArray(val).length > 0 ? [`${toTitleCase(key)}: ${readStringArray(val).join(', ')}`] : [])} acceptedTexts={acceptedTexts} />
@@ -1847,7 +1979,7 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
             </Card>
           ) : null}
 
-          {effectiveSettings.showSuggestions && !isGeneralMode && suggestions.length > 0 ? (
+          {effectiveSettings.showSuggestions && suggestions.length > 0 ? (
             <Card className="border-border/70 bg-background p-5 sm:p-6">
               <div className="space-y-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1869,9 +2001,9 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
                         className={`w-full rounded-2xl border p-4 text-left transition ${selected ? 'border-primary bg-primary/5' : 'border-border bg-background hover:bg-muted/40'}`}
                       >
                         <div className="flex items-start justify-between gap-4">
-                          <div className="space-y-2">
-                            <p className="font-medium text-foreground">{pickFirstString(suggestion.title, suggestion.suggested_change) || 'Suggestion'}</p>
-                            {pickFirstString(suggestion.reason) ? <p className="text-sm text-muted-foreground">{pickFirstString(suggestion.reason)}</p> : null}
+                          <div className="min-w-0 space-y-2">
+                            <p className="break-words font-medium text-foreground">{pickFirstString(suggestion.title, suggestion.suggested_change) || 'Suggestion'}</p>
+                            {pickFirstString(suggestion.reason) ? <p className="break-words text-sm text-muted-foreground">{pickFirstString(suggestion.reason)}</p> : null}
                           </div>
                           <Checkbox checked={selected} />
                         </div>
@@ -1891,57 +2023,86 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
             </Card>
           ) : null}
 
-          {effectiveSettings.rewriteFlow && !isGeneralMode && rewriteCandidates.length > 0 ? (
-            <Card className="border-border/70 bg-background p-5 sm:p-6">
+          {effectiveSettings.rewriteFlow && rewriteCandidates.length > 0 ? (
+            <Card id="optimizer-step-rewrites" className="scroll-mt-24 border-border/70 bg-background p-5 sm:p-6">
               <div className="space-y-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="font-serif text-2xl font-semibold text-foreground">Rewrite candidates</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">Accept the rewrites you want, edit the text inline, then apply them to the final CV.</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Accept generated rewrites, edit the text inline, then apply them to the final CV.</p>
                   </div>
                   <Badge variant="outline">{acceptedRewriteIds.length} accepted</Badge>
                 </div>
-                <div className="space-y-4">
-                  {rewriteCandidates.map((rewrite) => {
+                {incompleteRewriteCandidates.length > 0 ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                    {incompleteRewriteCandidates.length} candidate{incompleteRewriteCandidates.length === 1 ? '' : 's'} did not include generated rewrite text. The API marked them as unsupported or needing more user input, so they are not available to apply.
+                  </div>
+                ) : null}
+                {generatedRewriteCandidates.length > 0 ? (
+                  <div className="space-y-4">
+                    {generatedRewriteCandidates.map((rewrite) => {
                     const rewriteId = getRewriteId(rewrite)
                     const accepted = acceptedRewriteIds.includes(rewriteId)
                     const rewrittenValue = getEditedRewriteValue(rewrite, editedRewrites)
+                    const originalValue = formatTextListValue(rewrite.original)
+                    const canAcceptRewrite = Boolean(rewriteId && pickFirstString(rewrite.section) && rewrittenValue.trim())
 
                     return (
                       <div key={rewriteId || rewrittenValue} className="rounded-2xl border border-border bg-background p-5">
                         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                           <div className="space-y-3">
-                            <div className="flex flex-wrap gap-2">
-                              {pickFirstString(rewrite.status) ? <Badge variant="outline">{toTitleCase(pickFirstString(rewrite.status))}</Badge> : null}
-                              {pickFirstString(rewrite.confidence) ? <Badge variant="outline">{toTitleCase(pickFirstString(rewrite.confidence))} confidence</Badge> : null}
+                            <div className="flex min-w-0 flex-wrap gap-2">
+                              {pickFirstString(rewrite.status) ? (
+                                <Badge variant="outline" className="max-w-full whitespace-normal break-words text-left">
+                                  {formatReadableLabel(rewrite.status)}
+                                </Badge>
+                              ) : null}
+                              {pickFirstString(rewrite.confidence) ? (
+                                <Badge variant="outline" className="max-w-full whitespace-normal break-words text-left">
+                                  {formatReadableLabel(rewrite.confidence)} confidence
+                                </Badge>
+                              ) : null}
                             </div>
-                            {pickFirstString(rewrite.original) ? <div className="rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">{pickFirstString(rewrite.original)}</div> : null}
+                            {originalValue ? <div className="whitespace-pre-wrap break-words rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">{originalValue}</div> : null}
                           </div>
-                          <Button type="button" variant={accepted ? 'default' : 'outline'} onClick={() => setAcceptedRewriteIds((current) => accepted ? current.filter((item) => item !== rewriteId) : [...current, rewriteId])}>
+                          <Button
+                            type="button"
+                            variant={accepted ? 'default' : 'outline'}
+                            disabled={!accepted && !canAcceptRewrite}
+                            title={canAcceptRewrite || accepted ? undefined : 'This rewrite needs text before it can be accepted.'}
+                            onClick={() => setAcceptedRewriteIds((current) => accepted ? current.filter((item) => item !== rewriteId) : [...current, rewriteId])}
+                          >
                             {accepted ? <Check className="mr-2 h-4 w-4" /> : null}
-                            {accepted ? 'Accepted' : 'Accept'}
+                            {accepted ? 'Accepted' : canAcceptRewrite ? 'Accept' : 'Needs text'}
                           </Button>
                         </div>
                         <div className="mt-4 space-y-3">
                           <Textarea value={rewrittenValue} onChange={(event) => setEditedRewrites((current) => ({ ...current, [rewriteId]: event.target.value }))} className="min-h-28" />
-                          {pickFirstString(rewrite.explanation) ? <p className="text-sm text-muted-foreground">{pickFirstString(rewrite.explanation)}</p> : null}
+                          {pickFirstString(rewrite.explanation) ? <p className="break-words text-sm text-muted-foreground">{pickFirstString(rewrite.explanation)}</p> : null}
                         </div>
                       </div>
                     )
-                  })}
-                </div>
-                <div className="flex justify-end">
-                  <Button type="button" onClick={handleApplyRewrites} disabled={applyLoading || acceptedRewriteIds.length === 0}>
-                    {applyLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
-                    Apply Accepted Rewrites
-                  </Button>
-                </div>
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+                    No generated rewrite text was returned for the selected suggestions.
+                  </div>
+                )}
+                {generatedRewriteCandidates.length > 0 ? (
+                  <div className="flex justify-end">
+                    <Button type="button" onClick={handleApplyRewrites} disabled={applyLoading || acceptedRewriteIds.length === 0}>
+                      {applyLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+                      Apply Accepted Rewrites
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             </Card>
           ) : null}
 
           {(finalStructuredCv || finalRenderText) ? (
-            <Card className="border-border/70 bg-background p-5 sm:p-6">
+            <Card id="optimizer-step-preview" className="scroll-mt-24 border-border/70 bg-background p-5 sm:p-6">
               <div className="space-y-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -1953,7 +2114,7 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
                     Preview Optimized CV
                   </Button>
                 </div>
-                {finalRenderText ? <div className="rounded-2xl border border-border bg-muted/20 px-4 py-4 text-sm text-foreground whitespace-pre-wrap">{finalRenderText}</div> : null}
+                {finalRenderText ? <div className="whitespace-pre-wrap break-words rounded-2xl border border-border bg-muted/20 px-4 py-4 text-sm text-foreground">{finalRenderText}</div> : null}
                 {finalStructuredCv ? (
                   <div className="space-y-5">
                     <StructuredCvSection title="Optimized summary" items={[pickFirstString(finalStructuredCv.professional_summary, finalStructuredCv.summary)].filter(Boolean)} acceptedTexts={acceptedTexts} />
@@ -1966,7 +2127,6 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
           ) : null}
         </div>
 
-        {!isGeneralMode ? (
         <div className="space-y-6">
           <Card className="border-border/70 bg-background p-5">
             <div className="space-y-5">
@@ -2007,7 +2167,6 @@ export function OptimizeCvWorkspace({ mode = 'advanced' }: { mode?: 'general' | 
             </div>
           </Card>
         </div>
-        ) : null}
       </div>
 
       <LoginDialog

@@ -60,11 +60,15 @@ export interface RewriteSectionsRequest {
 
 export interface ApplyRewritesRequest {
   normalized_cv: Record<string, unknown>
-  rewrites: unknown[]
-  accepted_rewrite_ids: string[]
-  accepted_rewrites?: unknown[]
+  accepted_rewrites?: Array<{
+    rewrite_id: string
+    suggestion_id?: string | null
+    section: string
+    target_item_id?: string | null
+    target_bullet_index?: number | null
+    rewritten: string
+  }>
   merge_strategy?: 'replace' | 'merge'
-  edited_rewrites?: Record<string, string>
 }
 
 export interface SaveOptimizeStateRequest {
@@ -95,12 +99,12 @@ function clampPercentage(value: unknown) {
   return Math.max(0, Math.min(100, Math.round(numeric)))
 }
 
-function normalizeList(value: unknown) {
+function normalizeList(value: unknown): string[] {
   const parsed = safeParsePossibleJson(value)
 
   if (Array.isArray(parsed)) {
     return parsed
-      .map((item) => String(item).trim())
+      .flatMap((item) => normalizeList(item))
       .filter(Boolean)
   }
 
@@ -109,6 +113,11 @@ function normalizeList(value: unknown) {
       .split(/[\n,]/)
       .map((item) => item.trim())
       .filter(Boolean)
+  }
+
+  const apiText = readApiText(parsed)
+  if (apiText) {
+    return [apiText]
   }
 
   return []
@@ -130,9 +139,36 @@ function readString(value: unknown) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
+function readApiText(value: unknown): string {
+  const directText = readString(value)
+  if (directText) {
+    return directText
+  }
+
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
+  }
+
+  const record = readRecord(value)
+  if (!record) {
+    return ''
+  }
+
+  return (
+    readApiText(record.value) ||
+    readApiText(record.requirement) ||
+    readApiText(record.keyword) ||
+    readApiText(record.name) ||
+    readApiText(record.title) ||
+    readApiText(record.term) ||
+    readApiText(record.text) ||
+    readApiText(record.notes)
+  )
+}
+
 function pickFirstString(...values: unknown[]) {
   for (const value of values) {
-    const candidate = readString(value)
+    const candidate = readApiText(value)
     if (candidate) {
       return candidate
     }
@@ -152,15 +188,8 @@ function pickFirstRecord(...values: unknown[]) {
   return null
 }
 
-function pickFirstRecordArray(...values: unknown[]) {
-  for (const value of values) {
-    const candidate = readRecordArray(value)
-    if (candidate.length > 0) {
-      return candidate
-    }
-  }
-
-  return []
+function combineRecordArrays(...values: unknown[]) {
+  return values.flatMap((value) => readRecordArray(value))
 }
 
 function pickFirstStringArray(...values: unknown[]) {
@@ -191,6 +220,7 @@ function normalizeRequirementStrings(items: Record<string, unknown>[]) {
   return items
     .map((item) =>
       pickFirstString(
+        item.value,
         item.requirement,
         item.keyword,
         item.name,
@@ -200,6 +230,32 @@ function normalizeRequirementStrings(items: Record<string, unknown>[]) {
       )
     )
     .filter(Boolean)
+}
+
+function dedupeStringList(items: string[]) {
+  const seen = new Set<string>()
+
+  return items.filter((item) => {
+    const normalized = item.trim().toLowerCase()
+    if (!normalized || seen.has(normalized)) {
+      return false
+    }
+
+    seen.add(normalized)
+    return true
+  })
+}
+
+function isKeywordLikeRequirement(value: string) {
+  const text = value.trim()
+  if (!text) {
+    return false
+  }
+
+  const wordCount = text.split(/\s+/).filter(Boolean).length
+  const looksLikeSentence = /[.!?]\s|,\s/.test(text) && wordCount > 8
+
+  return text.length <= 90 && wordCount <= 10 && !looksLikeSentence
 }
 
 export function extractCvTextContent(value: unknown) {
@@ -276,16 +332,32 @@ export function normalizeAtsResponse(value: ATSResponse) {
 export function normalizeAtsResponseFromAnalysis(value: unknown): ATSAnalysisResult {
   const { normalized_cv, job_analysis, match_report } = normalizeAnalysisPayload(value)
 
-  const matchedKeywords = normalizeRequirementStrings(
-    pickFirstRecordArray(match_report?.matched_requirements, job_analysis?.matched_requirements)
-  )
-  const missingKeywords = pickFirstStringArray(
-    match_report?.keyword_gaps,
+  const matchedKeywords = dedupeStringList(
     normalizeRequirementStrings(
-      pickFirstRecordArray(match_report?.missing_requirements, job_analysis?.missing_requirements)
-    )
+      combineRecordArrays(
+        match_report?.matched_requirements,
+        match_report?.strong_evidence,
+        match_report?.partially_matched_requirements,
+        job_analysis?.matched_requirements
+      )
+    ).filter(isKeywordLikeRequirement)
   )
-  const suggestions = pickFirstStringArray(
+  const missingKeywords = dedupeStringList(
+    [
+      ...normalizeList(match_report?.keyword_gaps),
+      ...normalizeRequirementStrings(
+        combineRecordArrays(match_report?.missing_requirements, job_analysis?.missing_requirements)
+      ),
+    ].filter(isKeywordLikeRequirement)
+  )
+  const suggestions = dedupeStringList([
+    ...normalizeList(match_report?.high_priority_fixes),
+    ...normalizeList(match_report?.quick_wins),
+    ...normalizeList(match_report?.formatting_or_ats_flags),
+    ...normalizeList(match_report?.recruiter_concerns),
+  ])
+
+  const fallbackSuggestions = pickFirstStringArray(
     match_report?.high_priority_fixes,
     match_report?.quick_wins,
     match_report?.formatting_or_ats_flags,
@@ -298,7 +370,7 @@ export function normalizeAtsResponseFromAnalysis(value: unknown): ATSAnalysisRes
       keyword_match_percentage: clampPercentage(match_report?.keyword_match_score),
       matched_keywords: matchedKeywords,
       missing_keywords: missingKeywords,
-      suggestions,
+      suggestions: suggestions.length > 0 ? suggestions : fallbackSuggestions,
     }),
     normalized_cv,
     job_analysis,
@@ -331,16 +403,6 @@ export function processCv(input: ProcessCvInput) {
     method: 'POST',
     body: formData,
   })
-}
-
-export function getAtsScore(payload: { cvText: string; jobDescription: string }) {
-  return apiRequest<ATSResponse>('/api/cv/ats-score', {
-    method: 'POST',
-    body: {
-      cv_text: payload.cvText,
-      job_description: payload.jobDescription,
-    },
-  }).then(normalizeAtsResponse)
 }
 
 export async function extractCvText(file: File) {

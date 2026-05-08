@@ -48,6 +48,9 @@ export default function JobsManagementPage() {
   const [loading, setLoading] = useState(true);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
   const [jobPendingDelete, setJobPendingDelete] = useState<Job | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleteLoading, setBulkDeleteLoading] = useState(false);
+  const [selectedJobIds, setSelectedJobIds] = useState<string[]>([]);
   const [statusLoading, setStatusLoading] = useState<string | null>(null);
   const [activeStatus, setActiveStatus] = useState<StatusFilter>('published');
 
@@ -58,6 +61,10 @@ export default function JobsManagementPage() {
         snapshot.docs.map((item) => mapManualJobRecord(item.id, item.data() as Record<string, unknown>))
       ) as Job[];
       setJobs(items.map((job) => normalizeJobRecord(job)));
+      setSelectedJobIds((current) => {
+        const validIds = new Set(items.map((job) => getJobIdentity(job)).filter(Boolean));
+        return current.filter((id) => validIds.has(id));
+      });
     } catch (error) {
       console.error('Error fetching jobs:', error);
     } finally {
@@ -81,6 +88,16 @@ export default function JobsManagementPage() {
   );
 
   const filteredJobs = useMemo(() => jobs.filter((job) => job.status === activeStatus), [jobs, activeStatus]);
+  const filteredJobIds = useMemo(() => filteredJobs.map((job) => getJobIdentity(job)).filter(Boolean), [filteredJobs]);
+  const selectedJobs = useMemo(
+    () => jobs.filter((job) => selectedJobIds.includes(getJobIdentity(job))),
+    [jobs, selectedJobIds]
+  );
+  const selectedFilteredCount = useMemo(
+    () => filteredJobIds.filter((id) => selectedJobIds.includes(id)).length,
+    [filteredJobIds, selectedJobIds]
+  );
+  const allFilteredSelected = filteredJobIds.length > 0 && selectedFilteredCount === filteredJobIds.length;
 
   const handleDelete = async () => {
     if (!jobPendingDelete) {
@@ -118,6 +135,45 @@ export default function JobsManagementPage() {
       console.error(`Error updating job status to ${status}:`, error);
     } finally {
       setStatusLoading(null);
+    }
+  };
+
+  const toggleJobSelection = (jobId: string, selected: boolean) => {
+    setSelectedJobIds((current) => {
+      if (selected) {
+        return current.includes(jobId) ? current : [...current, jobId];
+      }
+
+      return current.filter((id) => id !== jobId);
+    });
+  };
+
+  const toggleAllFilteredJobs = (selected: boolean) => {
+    setSelectedJobIds((current) => {
+      if (!selected) {
+        return current.filter((id) => !filteredJobIds.includes(id));
+      }
+
+      return Array.from(new Set([...current, ...filteredJobIds]));
+    });
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedJobIds.length === 0) {
+      return;
+    }
+
+    setBulkDeleteLoading(true);
+
+    try {
+      await Promise.all(selectedJobIds.map((jobId) => deleteDoc(doc(db, 'jobs', jobId))));
+      setSelectedJobIds([]);
+      setBulkDeleteOpen(false);
+      await fetchJobs();
+    } catch (error) {
+      console.error('Error deleting selected jobs:', error);
+    } finally {
+      setBulkDeleteLoading(false);
     }
   };
 
@@ -180,6 +236,50 @@ export default function JobsManagementPage() {
         </AlertDialogContent>
       </AlertDialog>
 
+      <AlertDialog
+        open={bulkDeleteOpen}
+        onOpenChange={(open) => {
+          if (!open && !bulkDeleteLoading) {
+            setBulkDeleteOpen(false);
+          }
+        }}
+      >
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader className="space-y-3">
+            <AlertDialogTitle className="font-serif text-2xl">
+              Delete {selectedJobIds.length} selected job{selectedJobIds.length === 1 ? '' : 's'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-6 text-muted-foreground">
+              The selected jobs will be permanently removed from Firebase. Published jobs will disappear from the live jobs pages immediately.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="max-h-48 overflow-y-auto rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-muted-foreground">
+            <ul className="space-y-1">
+              {selectedJobs.slice(0, 8).map((job) => (
+                <li key={getJobIdentity(job)} className="truncate">
+                  {job.title || getJobIdentity(job)}
+                </li>
+              ))}
+            </ul>
+            {selectedJobs.length > 8 ? (
+              <p className="mt-2 font-medium text-foreground">
+                +{selectedJobs.length - 8} more
+              </p>
+            ) : null}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkDeleteLoading}>Keep jobs</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleBulkDelete}
+              disabled={bulkDeleteLoading || selectedJobIds.length === 0}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {bulkDeleteLoading ? 'Deleting...' : 'Delete selected'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-4xl font-bold font-serif text-foreground">Manage Jobs</h1>
@@ -206,6 +306,41 @@ export default function JobsManagementPage() {
             {tab.label}
           </button>
         ))}
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-3 text-sm font-medium text-foreground">
+          <input
+            type="checkbox"
+            checked={allFilteredSelected}
+            onChange={(event) => toggleAllFilteredJobs(event.target.checked)}
+            disabled={filteredJobIds.length === 0}
+            className="h-4 w-4 rounded border-border"
+          />
+          Select all {activeStatus} jobs
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground">
+            {selectedJobIds.length} selected
+          </span>
+          {selectedJobIds.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setSelectedJobIds([])}
+              className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-foreground transition-all hover:bg-opacity-80"
+            >
+              Clear selection
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setBulkDeleteOpen(true)}
+            disabled={selectedJobIds.length === 0 || bulkDeleteLoading}
+            className="rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground transition-all hover:bg-opacity-90 disabled:opacity-50"
+          >
+            Delete selected
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -248,6 +383,14 @@ export default function JobsManagementPage() {
             return (
               <div key={identity} className="bg-card border border-border rounded-lg p-6 hover:border-primary transition-all">
                 <div className="flex items-start justify-between gap-4">
+                  <label className="mt-1 flex shrink-0 items-center" aria-label={`Select ${job.title}`}>
+                    <input
+                      type="checkbox"
+                      checked={selectedJobIds.includes(identity)}
+                      onChange={(event) => toggleJobSelection(identity, event.target.checked)}
+                      className="h-4 w-4 rounded border-border"
+                    />
+                  </label>
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-3">
                       <h3 className="text-xl font-bold text-foreground">{job.title}</h3>

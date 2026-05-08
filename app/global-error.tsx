@@ -30,7 +30,7 @@ export default function GlobalError({
               Please try again, or continue to another part of the site.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               <button
                 type="button"
                 onClick={reset}

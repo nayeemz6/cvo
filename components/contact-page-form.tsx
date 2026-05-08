@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { doc, setDoc } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase';
+import { getErrorMessage } from '@/lib/api-utils';
 import { contactPageSchema, type ContactPageInput } from '@/lib/schemas';
 
 interface ContactPageFormProps {
@@ -47,8 +48,8 @@ export function ContactPageForm({ initialData }: ContactPageFormProps) {
       );
 
       setSubmitMessage('Contact page content updated successfully.');
-    } catch (error: any) {
-      setSubmitError(error.message || 'Failed to update contact page content');
+    } catch (error) {
+      setSubmitError(getErrorMessage(error) || 'Failed to update contact page content');
     } finally {
       setIsSubmitting(false);
     }

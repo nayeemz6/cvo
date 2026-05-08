@@ -7,6 +7,7 @@ import { addDoc, collection, doc, updateDoc } from 'firebase/firestore';
 import { useState } from 'react';
 
 import { db } from '@/lib/firebase';
+import { getErrorMessage } from '@/lib/api-utils';
 import { faqSchema, type FAQInput } from '@/lib/schemas';
 
 interface FAQFormProps {
@@ -50,8 +51,8 @@ export function FAQForm({ initialData, faqId }: FAQFormProps) {
       }
 
       router.push('/admin/faqs');
-    } catch (error: any) {
-      setSubmitError(error.message || 'Failed to save FAQ');
+    } catch (error) {
+      setSubmitError(getErrorMessage(error) || 'Failed to save FAQ');
     } finally {
       setIsSubmitting(false);
     }
@@ -97,7 +98,7 @@ export function FAQForm({ initialData, faqId }: FAQFormProps) {
         </button>
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push('/admin/faqs')}
           className="rounded-lg bg-secondary px-6 py-2 font-medium text-foreground transition-all hover:bg-opacity-80"
         >
           Cancel

@@ -4,6 +4,7 @@ import { use, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { PageForm } from '@/components/page-form';
+import { getErrorMessage } from '@/lib/api-utils';
 
 interface EditPageProps {
   params: Promise<{ id: string }>;
@@ -13,7 +14,7 @@ export default function EditPage({ params }: EditPageProps) {
   const resolvedParams = use(params);
   const id = resolvedParams.id;
 
-  const [page, setPage] = useState<Record<string, any> | null>(null);
+  const [page, setPage] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -27,8 +28,8 @@ export default function EditPage({ params }: EditPageProps) {
         } else {
           setError('Page not found');
         }
-      } catch (err: any) {
-        setError(err.message || 'Failed to fetch page');
+      } catch (err) {
+        setError(getErrorMessage(err) || 'Failed to fetch page');
       } finally {
         setLoading(false);
       }

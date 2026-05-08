@@ -8,6 +8,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { auth } from '@/lib/firebase';
 import { loginSchema, type LoginInput } from '@/lib/schemas';
+import { getErrorMessage } from '@/lib/api-utils';
+
+function getFirebaseErrorCode(error: unknown) {
+  return error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : undefined
+}
 
 export default function AdminLoginPage() {
   const [error, setError] = useState('');
@@ -31,14 +38,14 @@ export default function AdminLoginPage() {
       await credentials.user.getIdToken(true);
       router.replace('/admin/dashboard');
       router.refresh();
-    } catch (err: any) {
-      const code = err?.code as string | undefined;
+    } catch (err) {
+      const code = getFirebaseErrorCode(err);
       if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
         setError('Invalid email or password.');
       } else if (code === 'auth/network-request-failed') {
         setError('Login failed because Firebase could not be reached from this device. If you are signing in from your phone, make sure the site is open on the same network and Firebase Authentication is enabled correctly.');
       } else {
-        setError(err?.message || 'Failed to login. Please check your credentials.');
+        setError(getErrorMessage(err) || 'Failed to login. Please check your credentials.');
       }
     } finally {
       setIsLoading(false);

@@ -4,6 +4,7 @@ import { use, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { JobForm } from '@/components/job-form';
 import { db } from '@/lib/firebase';
+import { getErrorMessage } from '@/lib/api-utils';
 
 interface EditJobPageProps {
   params: Promise<{ id: string }>;
@@ -11,7 +12,7 @@ interface EditJobPageProps {
 
 export default function EditJobPage({ params }: EditJobPageProps) {
   const { id } = use(params);
-  const [job, setJob] = useState<Record<string, any> | null>(null);
+  const [job, setJob] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -25,8 +26,8 @@ export default function EditJobPage({ params }: EditJobPageProps) {
         }
 
         setJob({ id: snapshot.id, ...snapshot.data() });
-      } catch (err: any) {
-        setError(err.message || 'Failed to fetch job');
+      } catch (err) {
+        setError(getErrorMessage(err) || 'Failed to fetch job');
       } finally {
         setLoading(false);
       }

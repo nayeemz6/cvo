@@ -13,11 +13,12 @@ import { Button } from '@/components/ui/button';
 import { MarkdownInsertDialog } from '@/components/markdown-insert-dialog';
 import { getUnsupportedImageUrlMessage, isUnsupportedSharedImageUrl } from '@/lib/image-url';
 import { uploadImageToFirebaseStorage } from '@/lib/firebase-storage-upload';
+import { getErrorMessage } from '@/lib/api-utils';
 
 const MDEditor = dynamic(() => import('@uiw/react-md-editor'), { ssr: false });
 
 interface BlogFormProps {
-  initialData?: any;
+  initialData?: Partial<BlogInput> & { createdAt?: unknown; updatedAt?: unknown };
   blogId?: string;
 }
 
@@ -172,8 +173,8 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
         shouldDirty: true,
         shouldValidate: true,
       });
-    } catch (error: any) {
-      setImageUploadError(error.message || 'Failed to upload the image to Firebase Storage.');
+    } catch (error) {
+      setImageUploadError(getErrorMessage(error) || 'Failed to upload the image to Firebase Storage.');
     } finally {
       setIsUploadingFeaturedImage(false);
       event.target.value = '';
@@ -194,8 +195,8 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       const { downloadUrl } = await uploadImageToFirebaseStorage(file, 'blog-images/content');
       const altText = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Article image';
       insertIntoContent(`![${altText}](${downloadUrl})`);
-    } catch (error: any) {
-      setImageUploadError(error.message || 'Failed to upload the image to Firebase Storage.');
+    } catch (error) {
+      setImageUploadError(getErrorMessage(error) || 'Failed to upload the image to Firebase Storage.');
     } finally {
       setIsUploadingInlineImage(false);
       event.target.value = '';
@@ -244,8 +245,8 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       }
 
       router.push('/admin/blogs');
-    } catch (error: any) {
-      setSubmitError(error.message || 'Failed to save blog');
+    } catch (error) {
+      setSubmitError(getErrorMessage(error) || 'Failed to save blog');
     } finally {
       setIsSubmitting(false);
     }
@@ -568,7 +569,7 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
         </button>
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push('/admin/blogs')}
           className="px-6 py-2 bg-secondary text-foreground rounded-lg hover:bg-opacity-80 font-medium transition-all"
         >
           Cancel

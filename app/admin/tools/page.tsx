@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { doc, getDoc, setDoc, Timestamp } from 'firebase/firestore'
-import { GripVertical, Plus, Sparkles, Trash2, Wrench } from 'lucide-react'
+import { collection, doc, getDoc, getDocs, setDoc, Timestamp } from 'firebase/firestore'
+import { FileText, GripVertical, Plus, Sparkles, Trash2, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -24,9 +25,11 @@ import { db } from '@/lib/firebase'
 import {
   DEFAULT_CV_OPTIMIZER_MODE_CONFIG,
   DEFAULT_CV_TEMPLATES,
+  DEFAULT_TOOL_RELATED_POSTS_CONFIG,
   getEnabledCvTemplates,
   normalizeCvToolConfig,
   type CvTemplateOption,
+  type ToolRelatedPostsConfig,
 } from '@/lib/cv-templates'
 import { DEFAULT_PREMIUM_SETTINGS, mergePremiumSettings } from '@/lib/premium'
 import {
@@ -37,6 +40,14 @@ import {
   type ToolAdminSettingsInput,
 } from '@/lib/schemas'
 
+interface BlogOption {
+  id: string
+  title: string
+  slug: string
+  category: string
+  createdAt: unknown
+}
+
 const createTemplate = (sortOrder: number): CvTemplateOption => ({
   id: '',
   label: '',
@@ -46,11 +57,39 @@ const createTemplate = (sortOrder: number): CvTemplateOption => ({
   sortOrder,
 })
 
+function readString(value: unknown) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function getTimestamp(value: unknown) {
+  if (!value) {
+    return 0
+  }
+
+  if (value instanceof Date) {
+    return value.getTime()
+  }
+
+  if (typeof value === 'object' && value !== null && 'toDate' in value && typeof value.toDate === 'function') {
+    const date = value.toDate()
+    return date instanceof Date ? date.getTime() : 0
+  }
+
+  if (typeof value === 'string' || typeof value === 'number') {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? 0 : date.getTime()
+  }
+
+  return 0
+}
+
 export default function AdminToolsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [templates, setTemplates] = useState<CvTemplateOption[]>(DEFAULT_CV_TEMPLATES)
   const [optimizerModes, setOptimizerModes] = useState<CvOptimizerModeConfigInput>(DEFAULT_CV_OPTIMIZER_MODE_CONFIG)
+  const [relatedPosts, setRelatedPosts] = useState<ToolRelatedPostsConfig>(DEFAULT_TOOL_RELATED_POSTS_CONFIG)
+  const [blogOptions, setBlogOptions] = useState<BlogOption[]>([])
 
   const form = useForm<ToolAdminSettingsInput>({
     resolver: zodResolver(toolAdminSettingsSchema),
@@ -67,9 +106,10 @@ export default function AdminToolsPage() {
       setLoading(true)
 
       try {
-        const [premiumSnap, toolsSnap] = await Promise.all([
+        const [premiumSnap, toolsSnap, blogsSnap] = await Promise.all([
           getDoc(doc(db, 'site_config', 'premium_settings')),
           getDoc(doc(db, 'site_config', 'cv_tools')),
+          getDocs(collection(db, 'blogs')),
         ])
 
         const premiumSettings = premiumSnap.exists()
@@ -85,10 +125,25 @@ export default function AdminToolsPage() {
 
         const nextToolConfig = toolsSnap.exists()
           ? normalizeCvToolConfig(toolsSnap.data())
-          : { templates: DEFAULT_CV_TEMPLATES, optimizerModes: DEFAULT_CV_OPTIMIZER_MODE_CONFIG }
+          : normalizeCvToolConfig(null)
 
         setTemplates(nextToolConfig.templates)
         setOptimizerModes(nextToolConfig.optimizerModes)
+        setRelatedPosts(nextToolConfig.relatedPosts)
+        setBlogOptions(
+          blogsSnap.docs
+            .map((blogDoc) => {
+              const data = blogDoc.data() as Record<string, unknown>
+              return {
+                id: blogDoc.id,
+                title: readString(data.title) || 'Untitled article',
+                slug: readString(data.slug) || blogDoc.id,
+                category: readString(data.category) || 'Career',
+                createdAt: data.createdAt,
+              }
+            })
+            .sort((first, second) => getTimestamp(second.createdAt) - getTimestamp(first.createdAt))
+        )
       } catch (error) {
         console.error('Error fetching tool settings:', error)
         toast.error('Tool settings could not be loaded.')
@@ -100,6 +155,8 @@ export default function AdminToolsPage() {
         })
         setTemplates(DEFAULT_CV_TEMPLATES)
         setOptimizerModes(DEFAULT_CV_OPTIMIZER_MODE_CONFIG)
+        setRelatedPosts(DEFAULT_TOOL_RELATED_POSTS_CONFIG)
+        setBlogOptions([])
       } finally {
         setLoading(false)
       }
@@ -152,10 +209,41 @@ export default function AdminToolsPage() {
     setTemplates((current) => [...current, createTemplate(current.length)])
   }
 
+  const updateRelatedPostSelection = (
+    key: 'cvOptimizerBlogIds' | 'atsCheckerBlogIds',
+    blogId: string,
+    selected: boolean
+  ) => {
+    setRelatedPosts((current) => {
+      const currentIds = current[key]
+      const nextIds = selected
+        ? [...currentIds, blogId]
+        : currentIds.filter((id) => id !== blogId)
+
+      return {
+        ...current,
+        [key]: Array.from(new Set(nextIds)).slice(0, 3),
+      }
+    })
+  }
+
+  const updateRelatedPostText = (
+    key: 'eyebrow' | 'heading' | 'ctaLabel' | 'fallbackCategory',
+    value: string
+  ) => {
+    setRelatedPosts((current) => ({ ...current, [key]: value }))
+  }
+
   const onSubmit = form.handleSubmit(async (values) => {
     setSaving(true)
 
     try {
+      const toolLimitSettings = {
+        cvOptimizerDailyLimitEnabled: Boolean(values.cvOptimizerDailyLimitEnabled),
+        atsCheckerDailyLimitEnabled: Boolean(values.atsCheckerDailyLimitEnabled),
+        coverLetterDailyLimitEnabled: Boolean(values.coverLetterDailyLimitEnabled),
+        freeDailyToolLimit: values.freeDailyToolLimit,
+      }
       const normalizedTemplates = templates.map((template, index) => ({
         ...template,
         id: template.id.trim(),
@@ -168,6 +256,7 @@ export default function AdminToolsPage() {
       const parsedTemplates = cvToolConfigSchema.parse({
         templates: normalizedTemplates,
         optimizerModes,
+        relatedPosts,
       }) as CvToolConfigInput
 
       const duplicateTemplateId = (() => {
@@ -200,7 +289,7 @@ export default function AdminToolsPage() {
           premiumRef,
           {
             ...mergedPremiumSettings,
-            ...values,
+            ...toolLimitSettings,
             updatedAt: Timestamp.now(),
           },
           { merge: true }
@@ -210,6 +299,7 @@ export default function AdminToolsPage() {
           {
             templates: parsedTemplates.templates,
             optimizerModes: parsedTemplates.optimizerModes,
+            relatedPosts: parsedTemplates.relatedPosts,
             updatedAt: Timestamp.now(),
           },
           { merge: true }
@@ -218,7 +308,11 @@ export default function AdminToolsPage() {
 
       setTemplates(parsedTemplates.templates)
       setOptimizerModes(parsedTemplates.optimizerModes)
-      toast.success('Tool settings saved successfully.')
+      setRelatedPosts(parsedTemplates.relatedPosts)
+      form.reset(toolLimitSettings)
+      toast.success(
+        `Tool settings saved. ATS limit is ${toolLimitSettings.atsCheckerDailyLimitEnabled ? 'on' : 'off'}.`
+      )
     } catch (error) {
       console.error('Error saving tool settings:', error)
       toast.error(error instanceof Error ? error.message : 'Failed to save tool settings.')
@@ -277,9 +371,9 @@ export default function AdminToolsPage() {
           </div>
         </div>
 
-        <label className="flex items-center justify-between rounded-xl border p-4">
+        <div className="flex items-center justify-between rounded-xl border p-4">
           <div>
-            <p className="font-medium text-foreground">Limit CV Optimizer for free users</p>
+            <Label htmlFor="limit-cv-optimizer" className="font-medium text-foreground">Limit CV Optimizer for free users</Label>
             <p className="text-sm text-muted-foreground">
               Guests and free users can only run the optimizer a limited number of times per day.
             </p>
@@ -290,36 +384,44 @@ export default function AdminToolsPage() {
             </p>
           </div>
           <Switch
+            id="limit-cv-optimizer"
             checked={form.watch('cvOptimizerDailyLimitEnabled')}
-            onCheckedChange={(checked) => form.setValue('cvOptimizerDailyLimitEnabled', checked, { shouldDirty: true })}
+            onCheckedChange={(checked) => form.setValue('cvOptimizerDailyLimitEnabled', checked, { shouldDirty: true, shouldTouch: true, shouldValidate: true })}
           />
-        </label>
+        </div>
 
-        <label className="flex items-center justify-between rounded-xl border p-4">
+        <div className="flex items-center justify-between rounded-xl border p-4">
           <div>
-            <p className="font-medium text-foreground">Limit ATS Checker for free users</p>
+            <Label htmlFor="limit-ats-checker" className="font-medium text-foreground">Limit ATS Checker for free users</Label>
             <p className="text-sm text-muted-foreground">
               Guests and free users can only run ATS checks a limited number of times per day.
             </p>
+            <p className={`mt-2 text-sm ${form.watch('atsCheckerDailyLimitEnabled') ? 'text-amber-700' : 'text-emerald-700'}`}>
+              {form.watch('atsCheckerDailyLimitEnabled')
+                ? `${form.watch('freeDailyToolLimit')} free ATS Checker runs per day.`
+                : 'ATS Checker daily limit is disabled.'}
+            </p>
           </div>
           <Switch
+            id="limit-ats-checker"
             checked={form.watch('atsCheckerDailyLimitEnabled')}
-            onCheckedChange={(checked) => form.setValue('atsCheckerDailyLimitEnabled', checked, { shouldDirty: true })}
+            onCheckedChange={(checked) => form.setValue('atsCheckerDailyLimitEnabled', checked, { shouldDirty: true, shouldTouch: true, shouldValidate: true })}
           />
-        </label>
+        </div>
 
-        <label className="flex items-center justify-between rounded-xl border p-4">
+        <div className="flex items-center justify-between rounded-xl border p-4">
           <div>
-            <p className="font-medium text-foreground">Limit Cover Letter for free users</p>
+            <Label htmlFor="limit-cover-letter" className="font-medium text-foreground">Limit Cover Letter for free users</Label>
             <p className="text-sm text-muted-foreground">
               Guests and free users can only generate cover letters a limited number of times per day.
             </p>
           </div>
           <Switch
+            id="limit-cover-letter"
             checked={form.watch('coverLetterDailyLimitEnabled')}
-            onCheckedChange={(checked) => form.setValue('coverLetterDailyLimitEnabled', checked, { shouldDirty: true })}
+            onCheckedChange={(checked) => form.setValue('coverLetterDailyLimitEnabled', checked, { shouldDirty: true, shouldTouch: true, shouldValidate: true })}
           />
-        </label>
+        </div>
 
         <div className="rounded-xl border p-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -367,6 +469,133 @@ export default function AdminToolsPage() {
             </div>
           </div>
         </div>
+      </Card>
+
+      <Card className="space-y-6 p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-foreground">
+              <FileText className="h-5 w-5 text-primary" />
+              Related Blog Posts
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Choose up to three articles to show below the CV Optimizer and ATS Checker pages.
+            </p>
+          </div>
+          <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+            <p className="font-medium text-foreground">Selected</p>
+            <p className="mt-1 text-2xl font-bold text-primary">
+              {relatedPosts.cvOptimizerBlogIds.length + relatedPosts.atsCheckerBlogIds.length}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 rounded-2xl border p-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="related-posts-eyebrow">Section label</Label>
+            <Input
+              id="related-posts-eyebrow"
+              value={relatedPosts.eyebrow}
+              onChange={(event) => updateRelatedPostText('eyebrow', event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="related-posts-heading">Heading</Label>
+            <Input
+              id="related-posts-heading"
+              value={relatedPosts.heading}
+              onChange={(event) => updateRelatedPostText('heading', event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="related-posts-cta">Button label</Label>
+            <Input
+              id="related-posts-cta"
+              value={relatedPosts.ctaLabel}
+              onChange={(event) => updateRelatedPostText('ctaLabel', event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="related-posts-category">Fallback category</Label>
+            <Input
+              id="related-posts-category"
+              value={relatedPosts.fallbackCategory}
+              onChange={(event) => updateRelatedPostText('fallbackCategory', event.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">Used only when a selected blog has no category.</p>
+          </div>
+        </div>
+
+        {blogOptions.length === 0 ? (
+          <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+            No blog posts are available yet. Create blog posts first, then return here to choose related posts.
+          </div>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            {[
+              {
+                key: 'cvOptimizerBlogIds' as const,
+                title: 'CV Optimizer page',
+                selectedIds: relatedPosts.cvOptimizerBlogIds,
+              },
+              {
+                key: 'atsCheckerBlogIds' as const,
+                title: 'ATS Checker page',
+                selectedIds: relatedPosts.atsCheckerBlogIds,
+              },
+            ].map((group) => (
+              <div key={group.key} className="rounded-2xl border p-4">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium text-foreground">{group.title}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {group.selectedIds.length}/3 posts selected.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRelatedPosts((current) => ({ ...current, [group.key]: [] }))}
+                    disabled={group.selectedIds.length === 0}
+                  >
+                    Clear
+                  </Button>
+                </div>
+
+                <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
+                  {blogOptions.map((blog) => {
+                    const checked = group.selectedIds.includes(blog.id)
+                    const disabled = !checked && group.selectedIds.length >= 3
+
+                    return (
+                      <label
+                        key={blog.id}
+                        className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+                          checked ? 'border-primary bg-primary/5' : 'hover:bg-muted/40'
+                        } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={disabled}
+                          onCheckedChange={(value) =>
+                            updateRelatedPostSelection(group.key, blog.id, value === true)
+                          }
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium text-foreground">{blog.title}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            {blog.category} - /blog/{blog.slug}
+                          </span>
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
 
       <Card className="space-y-6 p-6">

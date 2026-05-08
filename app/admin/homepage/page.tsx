@@ -67,6 +67,14 @@ interface HomepageAppDownloadConfig {
   appStoreLink: string
 }
 
+interface HomepageContentListConfig {
+  visible: boolean
+  heading: string
+  subheading: string
+  viewAllText: string
+  viewAllLink: string
+}
+
 interface HomepageConfig {
   hero: HomepageHeroConfig
   stats: {
@@ -81,6 +89,8 @@ interface HomepageConfig {
   }
   cta: HomepageCtaConfig
   appDownload: HomepageAppDownloadConfig
+  blogs: HomepageContentListConfig
+  jobs: HomepageContentListConfig
   testimonials: {
     visible: boolean
     heading: string
@@ -117,6 +127,8 @@ function mergeHomepageConfig(base: HomepageConfig, incoming?: Partial<HomepageCo
     },
     cta: { ...base.cta, ...(incoming.cta || {}) },
     appDownload: { ...base.appDownload, ...(incoming.appDownload || {}) },
+    blogs: { ...base.blogs, ...(incoming.blogs || {}) },
+    jobs: { ...base.jobs, ...(incoming.jobs || {}) },
     testimonials: {
       ...base.testimonials,
       ...(incoming.testimonials || {}),
@@ -548,6 +560,20 @@ const defaultHomepageConfig: HomepageConfig = {
     playStoreLink: '',
     appStoreEnabled: false,
     appStoreLink: '',
+  },
+  blogs: {
+    visible: true,
+    heading: 'Latest Insights',
+    subheading: 'Stay updated with career tips and CV optimization guides.',
+    viewAllText: 'View All Articles',
+    viewAllLink: '/blog',
+  },
+  jobs: {
+    visible: true,
+    heading: 'Explore Opportunities',
+    subheading: 'Find your next role from our latest job listings.',
+    viewAllText: 'Browse All Jobs',
+    viewAllLink: '/jobs',
   },
   testimonials: {
     visible: true,
@@ -1056,26 +1082,136 @@ export default function AdminHomepage() {
 
       {/* MANAGED SECTIONS */}
       <Card className="min-w-0 overflow-hidden border-blue-200 bg-blue-50 p-4 sm:p-6">
-        <h3 className="font-bold text-lg mb-4">Managed Sections</h3>
+        <div className="mb-4">
+          <h3 className="font-serif text-xl font-bold">Managed Sections</h3>
+          <p className="text-sm text-muted-foreground">
+            Control the homepage sections that pull content automatically from blogs and jobs.
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <h4 className="font-semibold mb-2">Blog Posts</h4>
-            <p className="text-sm text-muted-foreground mb-3">
-              Blog posts are pulled automatically from your 3 most recent published blogs in Firebase.
-            </p>
-            <Button variant="outline" asChild size="sm">
-              <Link href="/admin/blogs">Manage Blogs</Link>
-            </Button>
+          <div className="space-y-4 rounded-lg border border-blue-200 bg-background p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h4 className="font-semibold">Blog Posts</h4>
+                <p className="text-sm text-muted-foreground">
+                  Shows the latest blog posts from Firebase.
+                </p>
+              </div>
+              <Switch
+                checked={config.blogs.visible}
+                onCheckedChange={(checked) => updateNestedField('blogs', 'visible', checked)}
+              />
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-sm font-semibold">Section Heading</label>
+                <Input
+                  value={config.blogs.heading}
+                  onChange={(event) => updateNestedField('blogs', 'heading', event.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-semibold">Section Subheading</label>
+                <Textarea
+                  value={config.blogs.subheading}
+                  onChange={(event) => updateNestedField('blogs', 'subheading', event.target.value)}
+                  rows={2}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-sm font-semibold">Button Text</label>
+                  <Input
+                    value={config.blogs.viewAllText}
+                    onChange={(event) => updateNestedField('blogs', 'viewAllText', event.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-semibold">Button Link</label>
+                  <Input
+                    value={config.blogs.viewAllLink}
+                    onChange={(event) => updateNestedField('blogs', 'viewAllLink', event.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => saveSection('blogs')}
+                disabled={saving === 'blogs'}
+                size="sm"
+              >
+                {saving === 'blogs' ? 'Saving...' : 'Save Blog Section'}
+              </Button>
+              <Button variant="outline" asChild size="sm">
+                <Link href="/admin/blogs">Manage Blogs</Link>
+              </Button>
+            </div>
           </div>
 
-          <div>
-            <h4 className="font-semibold mb-2">Job Listings</h4>
-            <p className="text-sm text-muted-foreground mb-3">
-              Job listings are pulled automatically from your 3 most recent active jobs in Firebase.
-            </p>
-            <Button variant="outline" asChild size="sm">
-              <Link href="/admin/jobs">Manage Jobs</Link>
-            </Button>
+          <div className="space-y-4 rounded-lg border border-blue-200 bg-background p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h4 className="font-semibold">Job Listings</h4>
+                <p className="text-sm text-muted-foreground">
+                  Shows the latest published jobs from Firebase.
+                </p>
+              </div>
+              <Switch
+                checked={config.jobs.visible}
+                onCheckedChange={(checked) => updateNestedField('jobs', 'visible', checked)}
+              />
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-sm font-semibold">Section Heading</label>
+                <Input
+                  value={config.jobs.heading}
+                  onChange={(event) => updateNestedField('jobs', 'heading', event.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-semibold">Section Subheading</label>
+                <Textarea
+                  value={config.jobs.subheading}
+                  onChange={(event) => updateNestedField('jobs', 'subheading', event.target.value)}
+                  rows={2}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-sm font-semibold">Button Text</label>
+                  <Input
+                    value={config.jobs.viewAllText}
+                    onChange={(event) => updateNestedField('jobs', 'viewAllText', event.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-semibold">Button Link</label>
+                  <Input
+                    value={config.jobs.viewAllLink}
+                    onChange={(event) => updateNestedField('jobs', 'viewAllLink', event.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => saveSection('jobs')}
+                disabled={saving === 'jobs'}
+                size="sm"
+              >
+                {saving === 'jobs' ? 'Saving...' : 'Save Job Section'}
+              </Button>
+              <Button variant="outline" asChild size="sm">
+                <Link href="/admin/jobs">Manage Jobs</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </Card>

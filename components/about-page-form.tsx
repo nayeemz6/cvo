@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { doc, setDoc } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase';
+import { getErrorMessage } from '@/lib/api-utils';
 import { aboutPageSchema, type AboutPageInput } from '@/lib/schemas';
 
 interface AboutPageFormProps {
@@ -47,8 +48,8 @@ export function AboutPageForm({ initialData }: AboutPageFormProps) {
       );
 
       setSubmitMessage('About page content updated successfully.');
-    } catch (error: any) {
-      setSubmitError(error.message || 'Failed to update About page content');
+    } catch (error) {
+      setSubmitError(getErrorMessage(error) || 'Failed to update About page content');
     } finally {
       setIsSubmitting(false);
     }

@@ -5,6 +5,8 @@ import { doc, getDoc } from 'firebase/firestore';
 
 import { FAQForm } from '@/components/faq-form';
 import { db } from '@/lib/firebase';
+import { getErrorMessage } from '@/lib/api-utils';
+import type { FAQInput } from '@/lib/schemas';
 
 interface EditFAQPageProps {
   params: Promise<{ id: string }>;
@@ -14,7 +16,7 @@ export default function EditFAQPage({ params }: EditFAQPageProps) {
   const resolvedParams = use(params);
   const id = resolvedParams.id;
 
-  const [faq, setFaq] = useState<any>(null);
+  const [faq, setFaq] = useState<(Partial<FAQInput> & { order?: number; createdAt?: unknown }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -24,12 +26,12 @@ export default function EditFAQPage({ params }: EditFAQPageProps) {
         const docSnap = await getDoc(doc(db, 'faqs', id));
 
         if (docSnap.exists()) {
-          setFaq(docSnap.data());
+          setFaq(docSnap.data() as Partial<FAQInput> & { order?: number; createdAt?: unknown });
         } else {
           setError('FAQ not found');
         }
-      } catch (err: any) {
-        setError(err.message || 'Failed to fetch FAQ');
+      } catch (err) {
+        setError(getErrorMessage(err) || 'Failed to fetch FAQ');
       } finally {
         setLoading(false);
       }

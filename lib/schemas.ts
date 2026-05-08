@@ -347,16 +347,34 @@ export const cvOptimizerModeConfigSchema = z.object({
   advancedAccessLevel: z.enum(['free', 'pro']).default('free'),
 })
 
+export const toolRelatedPostsConfigSchema = z.object({
+  cvOptimizerBlogIds: z.array(z.string().min(1)).default([]),
+  atsCheckerBlogIds: z.array(z.string().min(1)).default([]),
+  eyebrow: z.string().trim().min(1, 'Section label is required').default('Related articles'),
+  heading: z.string().trim().min(1, 'Heading is required').default('Career advice to keep moving'),
+  ctaLabel: z.string().trim().min(1, 'Button label is required').default('View all posts'),
+  fallbackCategory: z.string().trim().min(1, 'Fallback category is required').default('CV Tips'),
+})
+
 export const cvToolConfigSchema = z.object({
   templates: z.array(cvTemplateConfigSchema).min(1, 'Add at least one template'),
   optimizerModes: cvOptimizerModeConfigSchema.default({
     advancedEnabled: true,
     advancedAccessLevel: 'free',
   }),
+  relatedPosts: toolRelatedPostsConfigSchema.default({
+    cvOptimizerBlogIds: [],
+    atsCheckerBlogIds: [],
+    eyebrow: 'Related articles',
+    heading: 'Career advice to keep moving',
+    ctaLabel: 'View all posts',
+    fallbackCategory: 'CV Tips',
+  }),
 })
 
 export type CvTemplateConfigInput = z.infer<typeof cvTemplateConfigSchema>
 export type CvOptimizerModeConfigInput = z.infer<typeof cvOptimizerModeConfigSchema>
+export type ToolRelatedPostsConfigInput = z.infer<typeof toolRelatedPostsConfigSchema>
 export type CvToolConfigInput = z.infer<typeof cvToolConfigSchema>
 
 const adminShopBaseSchema = z.object({

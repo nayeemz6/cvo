@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { addDoc, collection, doc, query, serverTimestamp, updateDoc, where, getDocs } from 'firebase/firestore';
+import { addDoc, collection, doc, query, serverTimestamp, updateDoc, where, getDocs, type FieldValue } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { pageSchema, type PageInput } from '@/lib/schemas';
 import { ImagePlus, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MarkdownInsertDialog } from '@/components/markdown-insert-dialog';
+import { getErrorMessage } from '@/lib/api-utils';
 
 const MDEditor = dynamic(() => import('@uiw/react-md-editor'), { ssr: false });
 
@@ -149,7 +150,7 @@ export function PageForm({ initialData, pageId }: PageFormProps) {
           metaDescription: data.metaDescription || null,
           updatedAt: serverTimestamp(),
         }).filter(([, value]) => value !== undefined)
-      ) as Record<string, any>
+      ) as Record<string, string | boolean | null | FieldValue>
 
       if (pageId) {
         await updateDoc(doc(db, 'pages', pageId), payload);
@@ -161,8 +162,8 @@ export function PageForm({ initialData, pageId }: PageFormProps) {
       }
 
       router.push('/admin/pages');
-    } catch (error: any) {
-      setSubmitError(error.message || 'Failed to save page');
+    } catch (error) {
+      setSubmitError(getErrorMessage(error) || 'Failed to save page');
     } finally {
       setIsSubmitting(false);
     }
@@ -310,7 +311,7 @@ export function PageForm({ initialData, pageId }: PageFormProps) {
         </button>
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push('/admin/pages')}
           className="rounded-lg bg-secondary px-6 py-2 font-medium text-foreground transition-all hover:bg-opacity-80"
         >
           Cancel

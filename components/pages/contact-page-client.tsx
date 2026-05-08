@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { db } from '@/lib/firebase'
+import { getErrorMessage } from '@/lib/api-utils'
 import { Mail, MapPin, Phone } from 'lucide-react'
 
 const defaultContactContent = {
@@ -82,8 +83,8 @@ export function ContactPageClient() {
         subject: '',
         message: '',
       })
-    } catch (error: any) {
-      setSubmitError(error.message || 'Failed to send your message')
+    } catch (error) {
+      setSubmitError(getErrorMessage(error) || 'Failed to send your message')
     } finally {
       setIsSubmitting(false)
     }

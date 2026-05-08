@@ -12,14 +12,33 @@ export interface CvOptimizerModeConfig {
   advancedAccessLevel: 'free' | 'pro'
 }
 
+export interface ToolRelatedPostsConfig {
+  cvOptimizerBlogIds: string[]
+  atsCheckerBlogIds: string[]
+  eyebrow: string
+  heading: string
+  ctaLabel: string
+  fallbackCategory: string
+}
+
 export interface CvToolConfig {
   templates: CvTemplateOption[]
   optimizerModes: CvOptimizerModeConfig
+  relatedPosts: ToolRelatedPostsConfig
 }
 
 export const DEFAULT_CV_OPTIMIZER_MODE_CONFIG: CvOptimizerModeConfig = {
   advancedEnabled: true,
   advancedAccessLevel: 'free',
+}
+
+export const DEFAULT_TOOL_RELATED_POSTS_CONFIG: ToolRelatedPostsConfig = {
+  cvOptimizerBlogIds: [],
+  atsCheckerBlogIds: [],
+  eyebrow: 'Related articles',
+  heading: 'Career advice to keep moving',
+  ctaLabel: 'View all posts',
+  fallbackCategory: 'CV Tips',
 }
 
 export const DEFAULT_CV_TEMPLATES: CvTemplateOption[] = [
@@ -102,6 +121,10 @@ export function normalizeCvToolConfig(value: unknown): CvToolConfig {
     record.optimizerModes && typeof record.optimizerModes === 'object'
       ? (record.optimizerModes as Record<string, unknown>)
       : {}
+  const relatedPosts =
+    record.relatedPosts && typeof record.relatedPosts === 'object'
+      ? (record.relatedPosts as Record<string, unknown>)
+      : {}
 
   return {
     templates: normalizeCvTemplateList(record.templates),
@@ -115,7 +138,22 @@ export function normalizeCvToolConfig(value: unknown): CvToolConfig {
           ? 'pro'
           : DEFAULT_CV_OPTIMIZER_MODE_CONFIG.advancedAccessLevel,
     },
+    relatedPosts: {
+      cvOptimizerBlogIds: normalizeStringList(relatedPosts.cvOptimizerBlogIds),
+      atsCheckerBlogIds: normalizeStringList(relatedPosts.atsCheckerBlogIds),
+      eyebrow: normalizeText(relatedPosts.eyebrow) || DEFAULT_TOOL_RELATED_POSTS_CONFIG.eyebrow,
+      heading: normalizeText(relatedPosts.heading) || DEFAULT_TOOL_RELATED_POSTS_CONFIG.heading,
+      ctaLabel: normalizeText(relatedPosts.ctaLabel) || DEFAULT_TOOL_RELATED_POSTS_CONFIG.ctaLabel,
+      fallbackCategory:
+        normalizeText(relatedPosts.fallbackCategory) || DEFAULT_TOOL_RELATED_POSTS_CONFIG.fallbackCategory,
+    },
   }
+}
+
+function normalizeStringList(value: unknown) {
+  return Array.isArray(value)
+    ? Array.from(new Set(value.map((item) => normalizeText(item)).filter(Boolean)))
+    : []
 }
 
 export function getEnabledCvTemplates(templates: CvTemplateOption[]) {

@@ -55,7 +55,7 @@ export default function Error({
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap justify-center gap-3">
                 <Button type="button" onClick={reset}>
                   <RefreshCcw className="mr-2 h-4 w-4" />
                   Try Again

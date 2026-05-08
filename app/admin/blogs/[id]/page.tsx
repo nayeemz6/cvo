@@ -4,6 +4,7 @@ import { use, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { BlogForm } from '@/components/blog-form';
+import { getErrorMessage } from '@/lib/api-utils';
 
 interface EditBlogPageProps {
   params: Promise<{ id: string }>; // params may be a promise in client components
@@ -13,7 +14,7 @@ export default function EditBlogPage({ params }: EditBlogPageProps) {
   const resolvedParams = use(params);
   const id = resolvedParams.id;
 
-  const [blog, setBlog] = useState<Record<string, any> | null>(null);
+  const [blog, setBlog] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -28,8 +29,8 @@ export default function EditBlogPage({ params }: EditBlogPageProps) {
         } else {
           setError('Blog post not found');
         }
-      } catch (err: any) {
-        setError(err.message || 'Failed to fetch blog post');
+      } catch (err) {
+        setError(getErrorMessage(err) || 'Failed to fetch blog post');
       } finally {
         setLoading(false);
       }

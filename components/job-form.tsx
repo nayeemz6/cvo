@@ -14,11 +14,18 @@ import { notifyOptedInUsersAboutJob } from '@/lib/notifications';
 import { addDoc, collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { slugifyJobTitle } from '@/lib/manual-jobs';
+import { getErrorMessage } from '@/lib/api-utils';
 
 const MDEditor = dynamic(() => import('@uiw/react-md-editor'), { ssr: false });
 
 interface JobFormProps {
-  initialData?: any;
+  initialData?: Partial<JobInput> & {
+    id?: string
+    status?: string
+    type?: string
+    jobType?: string
+    publishedAt?: unknown
+  };
   jobId?: string;
 }
 
@@ -258,8 +265,8 @@ export function JobForm({ initialData, jobId }: JobFormProps) {
       }
 
       router.push('/admin/jobs');
-    } catch (error: any) {
-      setSubmitError(error.message || 'Failed to save job');
+    } catch (error) {
+      setSubmitError(getErrorMessage(error) || 'Failed to save job');
     } finally {
       setIsSubmitting(false);
     }
@@ -699,7 +706,7 @@ export function JobForm({ initialData, jobId }: JobFormProps) {
         </button>
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push('/admin/jobs')}
           className="px-6 py-2 bg-secondary text-foreground rounded-lg hover:bg-opacity-80 font-medium transition-all"
         >
           Cancel
