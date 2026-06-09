@@ -17,7 +17,7 @@ import { SiteFAQSection } from '@/components/site-faq-section'
 import { isBuiltInPageEnabled } from '@/lib/page-visibility'
 import { getHomepageContent, type HomepageConfig } from '@/lib/public-content'
 
-export const revalidate = 300
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'CVOPTIMIZER - AI-Powered CV Optimization & ATS Checker',
