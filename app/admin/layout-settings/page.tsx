@@ -33,6 +33,18 @@ interface FooterData {
   footerPageIds: string[]
 }
 
+interface SiteSeoData {
+  siteName: string
+  siteTitle: string
+  siteDescription: string
+  keywords: string
+  canonicalUrl: string
+  socialTitle: string
+  socialDescription: string
+  socialImage: string
+  twitterCard: 'summary' | 'summary_large_image'
+}
+
 interface ManagedPage {
   id: string
   title: string
@@ -48,6 +60,19 @@ export default function LayoutSettingsPage() {
   const [headScripts, setHeadScripts] = useState('')
   const [bodyScripts, setBodyScripts] = useState('')
   const [adsenseId, setAdsenseId] = useState('')
+  const [siteSeoData, setSiteSeoData] = useState<SiteSeoData>({
+    siteName: 'CVOPTIMIZER',
+    siteTitle: 'CVOPTIMIZER - AI-Powered CV Optimization & ATS Checker',
+    siteDescription:
+      'Optimize your CV with AI, beat ATS systems, and land more interviews. Free CV optimizer and ATS checker trusted by job seekers.',
+    keywords: 'CV optimizer, ATS checker, resume optimization, job search, CV builder',
+    canonicalUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://cvoptimizer.com',
+    socialTitle: 'CVOPTIMIZER - AI-Powered CV Optimization',
+    socialDescription:
+      'Optimize your CV, check ATS compatibility, build professional resumes, and create stronger job applications with CVOPTIMIZER.',
+    socialImage: '/og-image.png',
+    twitterCard: 'summary_large_image',
+  })
   const [footerData, setFooterData] = useState<FooterData>({
     companyName: 'CVOPTIMIZER',
     description: 'Your AI-powered career companion',
@@ -68,6 +93,7 @@ export default function LayoutSettingsPage() {
   const [savingHead, setSavingHead] = useState(false)
   const [savingBody, setSavingBody] = useState(false)
   const [savingAdsense, setSavingAdsense] = useState(false)
+  const [savingSeo, setSavingSeo] = useState(false)
   const [savingFooter, setSavingFooter] = useState(false)
 
   useEffect(() => {
@@ -76,11 +102,12 @@ export default function LayoutSettingsPage() {
 
   const fetchSettings = async () => {
     try {
-      const [headerDoc, headDoc, bodyDoc, adsenseDoc, footerDoc, pagesSnapshot] = await Promise.all([
+      const [headerDoc, headDoc, bodyDoc, adsenseDoc, seoDoc, footerDoc, pagesSnapshot] = await Promise.all([
         getDoc(doc(db, 'site_config', 'header')),
         getDoc(doc(db, 'site_config', 'head_scripts')),
         getDoc(doc(db, 'site_config', 'body_start_scripts')),
         getDoc(doc(db, 'site_config', 'adsense')),
+        getDoc(doc(db, 'site_config', 'seo')),
         getDoc(doc(db, 'site_config', 'footer')),
         getDocs(collection(db, 'pages')),
       ])
@@ -97,6 +124,21 @@ export default function LayoutSettingsPage() {
       if (headDoc.exists()) setHeadScripts(headDoc.data().code || '')
       if (bodyDoc.exists()) setBodyScripts(bodyDoc.data().code || '')
       if (adsenseDoc.exists()) setAdsenseId(adsenseDoc.data().publisherId || '')
+      if (seoDoc.exists()) {
+        const data = seoDoc.data()
+        setSiteSeoData((current) => ({
+          ...current,
+          siteName: data.siteName || current.siteName,
+          siteTitle: data.siteTitle || current.siteTitle,
+          siteDescription: data.siteDescription || current.siteDescription,
+          keywords: Array.isArray(data.keywords) ? data.keywords.join(', ') : data.keywords || current.keywords,
+          canonicalUrl: data.canonicalUrl || current.canonicalUrl,
+          socialTitle: data.socialTitle || current.socialTitle,
+          socialDescription: data.socialDescription || current.socialDescription,
+          socialImage: data.socialImage || current.socialImage,
+          twitterCard: data.twitterCard === 'summary' ? 'summary' : 'summary_large_image',
+        }))
+      }
 
       const customPages = pagesSnapshot.docs
         .map((page) => ({
@@ -185,6 +227,26 @@ export default function LayoutSettingsPage() {
       toast.error('Failed to save AdSense ID')
     } finally {
       setSavingAdsense(false)
+    }
+  }
+
+  const saveSeo = async () => {
+    setSavingSeo(true)
+    try {
+      await setDoc(doc(db, 'site_config', 'seo'), {
+        ...siteSeoData,
+        keywords: siteSeoData.keywords
+          .split(',')
+          .map((keyword) => keyword.trim())
+          .filter(Boolean),
+        updatedAt: Timestamp.now(),
+      })
+      toast.success('Site SEO and social preview settings saved successfully')
+    } catch (error) {
+      console.error('Error saving site SEO settings:', error)
+      toast.error('Failed to save site SEO settings')
+    } finally {
+      setSavingSeo(false)
     }
   }
 
@@ -313,6 +375,116 @@ export default function LayoutSettingsPage() {
 
         <Button onClick={saveAdsense} disabled={savingAdsense} className="bg-primary">
           {savingAdsense ? 'Saving...' : 'Save AdSense ID'}
+        </Button>
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <div>
+          <h2 className="mb-2 text-xl font-semibold">Site SEO & Social Preview</h2>
+          <p className="text-sm text-muted-foreground">
+            Controls the homepage Google result text and the default title, description, and image shown when your site link is shared.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label className="text-sm font-medium">Site Name</label>
+            <Input
+              value={siteSeoData.siteName}
+              onChange={(event) => setSiteSeoData((prev) => ({ ...prev, siteName: event.target.value }))}
+              placeholder="CVOPTIMIZER"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Canonical Homepage URL</label>
+            <Input
+              value={siteSeoData.canonicalUrl}
+              onChange={(event) => setSiteSeoData((prev) => ({ ...prev, canonicalUrl: event.target.value }))}
+              placeholder="https://cvoptimizer.com"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="text-sm font-medium">Google Search Title</label>
+          <Input
+            value={siteSeoData.siteTitle}
+            onChange={(event) => setSiteSeoData((prev) => ({ ...prev, siteTitle: event.target.value }))}
+            placeholder="CVOPTIMIZER - AI-Powered CV Optimization & ATS Checker"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">Recommended: 50-70 characters.</p>
+        </div>
+
+        <div>
+          <label className="text-sm font-medium">Google Search Description</label>
+          <Textarea
+            value={siteSeoData.siteDescription}
+            onChange={(event) => setSiteSeoData((prev) => ({ ...prev, siteDescription: event.target.value }))}
+            rows={3}
+            placeholder="Short description shown in search results."
+          />
+          <p className="mt-1 text-xs text-muted-foreground">Recommended: up to 160 characters. Google may still rewrite snippets sometimes.</p>
+        </div>
+
+        <div>
+          <label className="text-sm font-medium">Keywords</label>
+          <Input
+            value={siteSeoData.keywords}
+            onChange={(event) => setSiteSeoData((prev) => ({ ...prev, keywords: event.target.value }))}
+            placeholder="CV optimizer, ATS checker, resume builder"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">Comma-separated. These are minor SEO hints, not a ranking guarantee.</p>
+        </div>
+
+        <div>
+          <label className="text-sm font-medium">Social Share Title</label>
+          <Input
+            value={siteSeoData.socialTitle}
+            onChange={(event) => setSiteSeoData((prev) => ({ ...prev, socialTitle: event.target.value }))}
+            placeholder="Title shown when sharing the homepage link"
+          />
+        </div>
+
+        <div>
+          <label className="text-sm font-medium">Social Share Description</label>
+          <Textarea
+            value={siteSeoData.socialDescription}
+            onChange={(event) => setSiteSeoData((prev) => ({ ...prev, socialDescription: event.target.value }))}
+            rows={3}
+            placeholder="Description shown on Facebook, LinkedIn, X, and messaging apps."
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label className="text-sm font-medium">Social Share Image URL</label>
+            <Input
+              value={siteSeoData.socialImage}
+              onChange={(event) => setSiteSeoData((prev) => ({ ...prev, socialImage: event.target.value }))}
+              placeholder="/og-image.png or https://..."
+            />
+            <p className="mt-1 text-xs text-muted-foreground">Recommended: 1200 x 630 image.</p>
+          </div>
+          <div>
+            <label className="text-sm font-medium">Twitter/X Card Type</label>
+            <select
+              value={siteSeoData.twitterCard}
+              onChange={(event) =>
+                setSiteSeoData((prev) => ({
+                  ...prev,
+                  twitterCard: event.target.value === 'summary' ? 'summary' : 'summary_large_image',
+                }))
+              }
+              className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              <option value="summary_large_image">Large image</option>
+              <option value="summary">Small card</option>
+            </select>
+          </div>
+        </div>
+
+        <Button onClick={saveSeo} disabled={savingSeo} className="bg-primary">
+          {savingSeo ? 'Saving...' : 'Save SEO & Social Preview'}
         </Button>
       </Card>
 

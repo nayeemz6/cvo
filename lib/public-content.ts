@@ -115,6 +115,8 @@ export interface PublicBlogPost {
   createdAt?: unknown
   updatedAt?: unknown
   featuredImage?: string
+  featuredImageAlt?: string
+  featuredImageCaption?: string
   image?: string
   metaTitle?: string
   metaDescription?: string
@@ -321,6 +323,8 @@ function mapPublicBlogPost(id: string, blogData: Record<string, unknown>): Publi
     createdAt: serializeDateValue(blogData.createdAt),
     updatedAt: serializeDateValue(blogData.updatedAt),
     featuredImage: typeof blogData.featuredImage === 'string' ? blogData.featuredImage : undefined,
+    featuredImageAlt: typeof blogData.featuredImageAlt === 'string' ? blogData.featuredImageAlt : undefined,
+    featuredImageCaption: typeof blogData.featuredImageCaption === 'string' ? blogData.featuredImageCaption : undefined,
     image: typeof blogData.image === 'string' ? blogData.image : undefined,
     metaTitle: typeof blogData.metaTitle === 'string' ? blogData.metaTitle : undefined,
     metaDescription: typeof blogData.metaDescription === 'string' ? blogData.metaDescription : undefined,

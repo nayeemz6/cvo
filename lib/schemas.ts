@@ -80,6 +80,8 @@ export const blogSchema = z.object({
   author: z.string().min(1, 'Author name is required'),
   image: optionalUrlField,
   featuredImage: optionalUrlField,
+  featuredImageAlt: z.string().max(140, 'Image alt text should be 140 characters or less').optional().or(z.literal('')),
+  featuredImageCaption: z.string().max(220, 'Image caption should be 220 characters or less').optional().or(z.literal('')),
   metaTitle: z
     .string()
     .max(70, 'Meta title should be 70 characters or less')

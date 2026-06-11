@@ -66,6 +66,8 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       ...initialData,
       tags: initialData?.tags || [],
       featuredImage: initialData?.featuredImage || initialData?.image || '',
+      featuredImageAlt: initialData?.featuredImageAlt || '',
+      featuredImageCaption: initialData?.featuredImageCaption || '',
       metaTitle: initialData?.metaTitle || '',
       metaDescription: initialData?.metaDescription || '',
       image: initialData?.image || '',
@@ -84,6 +86,8 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       ...initialData,
       tags: initialData?.tags || [],
       featuredImage: initialData?.featuredImage || initialData?.image || '',
+      featuredImageAlt: initialData?.featuredImageAlt || '',
+      featuredImageCaption: initialData?.featuredImageCaption || '',
       metaTitle: initialData?.metaTitle || '',
       metaDescription: initialData?.metaDescription || '',
       image: initialData?.image || '',
@@ -231,6 +235,8 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
         ...data,
         image: data.featuredImage || undefined,
         featuredImage: data.featuredImage || undefined,
+        featuredImageAlt: data.featuredImageAlt || undefined,
+        featuredImageCaption: data.featuredImageCaption || undefined,
         metaTitle: data.metaTitle || data.title,
         metaDescription: data.metaDescription || data.excerpt,
         slug,
@@ -520,6 +526,36 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
         {errors.featuredImage && (
           <p className="text-destructive text-sm">{errors.featuredImage.message}</p>
         )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="block text-sm font-medium">Featured Image Alt Text</label>
+          <input
+            {...register('featuredImageAlt')}
+            type="text"
+            placeholder="Describe the image for accessibility and SEO"
+            className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+          <p className="text-xs text-muted-foreground">Used as the image alt text and social image fallback label.</p>
+          {errors.featuredImageAlt && (
+            <p className="text-destructive text-sm">{errors.featuredImageAlt.message}</p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label className="block text-sm font-medium">Featured Image Caption</label>
+          <input
+            {...register('featuredImageCaption')}
+            type="text"
+            placeholder="Optional caption shown below the featured image"
+            className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+          <p className="text-xs text-muted-foreground">Displayed under the image on the public blog post.</p>
+          {errors.featuredImageCaption && (
+            <p className="text-destructive text-sm">{errors.featuredImageCaption.message}</p>
+          )}
+        </div>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 space-y-5">

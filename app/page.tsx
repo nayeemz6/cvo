@@ -16,28 +16,41 @@ import { Testimonials } from '@/components/homepage/testimonials'
 import { SiteFAQSection } from '@/components/site-faq-section'
 import { isBuiltInPageEnabled } from '@/lib/page-visibility'
 import { getHomepageContent, type HomepageConfig } from '@/lib/public-content'
+import { getSiteSeoConfig } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
-  title: 'CVOPTIMIZER - AI-Powered CV Optimization & ATS Checker',
-  description:
-    'Optimize your CV with AI, beat ATS systems, and land more interviews. Free CV optimizer and ATS checker trusted by 10,000+ job seekers.',
-  keywords: ['CV optimizer', 'ATS checker', 'resume optimization', 'job search', 'CV builder'],
-  openGraph: {
-    title: 'CVOPTIMIZER - Land Your Dream Job',
-    description: 'AI-powered CV optimization trusted by 10,000+ job seekers.',
-    type: 'website',
-    url: process.env.NEXT_PUBLIC_SITE_URL,
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'CVOPTIMIZER - AI-Powered CV Optimization',
-    description: 'Optimize your CV with AI and beat ATS systems.',
-  },
-  alternates: {
-    canonical: process.env.NEXT_PUBLIC_SITE_URL,
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSiteSeoConfig()
+
+  return {
+    title: seo.siteTitle,
+    description: seo.siteDescription,
+    keywords: seo.keywords,
+    openGraph: {
+      title: seo.socialTitle,
+      description: seo.socialDescription,
+      type: 'website',
+      url: seo.canonicalUrl,
+      images: [
+        {
+          url: seo.socialImage,
+          width: 1200,
+          height: 630,
+          alt: seo.socialTitle,
+        },
+      ],
+    },
+    twitter: {
+      card: seo.twitterCard,
+      title: seo.socialTitle,
+      description: seo.socialDescription,
+      images: [seo.socialImage],
+    },
+    alternates: {
+      canonical: seo.canonicalUrl,
+    },
+  }
 }
 
 const defaultConfig: HomepageConfig = {

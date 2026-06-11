@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import Script from 'next/script'
 import { Analytics } from '@vercel/analytics/next'
-import { siteConfig } from '@/lib/seo'
+import { getSiteSeoConfig, siteConfig } from '@/lib/seo'
 import { SiteShell } from '@/components/site-shell'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
@@ -66,52 +66,57 @@ function renderConfigMarkup(markup: string, scope: 'head' | 'body'): ReactNode[]
   return nodes
 }
 
-export const metadata: Metadata = {
-  title: siteConfig.name,
-  description: siteConfig.description,
-  metadataBase: new URL(siteConfig.url),
-  alternates: {
-    canonical: siteConfig.url,
-  },
-  openGraph: {
-    title: siteConfig.name,
-    description: siteConfig.description,
-    url: siteConfig.url,
-    type: 'website',
-    images: [
-      {
-        url: siteConfig.ogImage,
-        width: 1200,
-        height: 630,
-        alt: siteConfig.name,
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: siteConfig.name,
-    description: siteConfig.description,
-    images: [siteConfig.ogImage],
-  },
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
-  },
-  keywords: ['CV optimizer', 'ATS checker', 'resume builder', 'job search', 'career'],
-  robots: 'index, follow',
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSiteSeoConfig()
+
+  return {
+    title: seo.siteTitle,
+    description: seo.siteDescription,
+    metadataBase: new URL(seo.canonicalUrl),
+    alternates: {
+      canonical: seo.canonicalUrl,
+    },
+    openGraph: {
+      title: seo.socialTitle,
+      description: seo.socialDescription,
+      url: seo.canonicalUrl,
+      siteName: seo.siteName,
+      type: 'website',
+      images: [
+        {
+          url: seo.socialImage,
+          width: 1200,
+          height: 630,
+          alt: seo.socialTitle,
+        },
+      ],
+    },
+    twitter: {
+      card: seo.twitterCard,
+      title: seo.socialTitle,
+      description: seo.socialDescription,
+      images: [seo.socialImage],
+    },
+    icons: {
+      icon: [
+        {
+          url: '/icon-light-32x32.png',
+          media: '(prefers-color-scheme: light)',
+        },
+        {
+          url: '/icon-dark-32x32.png',
+          media: '(prefers-color-scheme: dark)',
+        },
+        {
+          url: '/icon.svg',
+          type: 'image/svg+xml',
+        },
+      ],
+      apple: '/apple-icon.png',
+    },
+    keywords: seo.keywords,
+    robots: 'index, follow',
+  }
 }
 
 export const viewport = {
@@ -156,15 +161,16 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const { headScripts, bodyScripts, adsenseId } = await getLayoutSiteConfig()
+  const seo = await getSiteSeoConfig()
   const headScriptNodes = renderConfigMarkup(headScripts, 'head')
   const bodyScriptNodes = renderConfigMarkup(bodyScripts, 'body')
   const organizationJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: siteConfig.name,
-    url: siteConfig.url,
-    description: siteConfig.description,
-    logo: `${siteConfig.url}/logo.png`,
+    name: seo.siteName,
+    url: seo.canonicalUrl,
+    description: seo.siteDescription,
+    logo: `${seo.canonicalUrl}/logo.png`,
     sameAs: [siteConfig.links.twitter, siteConfig.links.linkedin].filter(Boolean),
   }
 

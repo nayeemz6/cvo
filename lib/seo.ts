@@ -1,3 +1,5 @@
+import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
+
 export const siteConfig = {
   name: 'CVOPTIMIZER',
   description: 'Land Your Dream Job with AI-Powered CV Optimization',
@@ -8,6 +10,92 @@ export const siteConfig = {
     linkedin: 'https://linkedin.com/company/cvoptimizer',
   },
 };
+
+export interface SiteSeoConfig {
+  siteName: string
+  siteTitle: string
+  siteDescription: string
+  keywords: string[]
+  canonicalUrl: string
+  socialTitle: string
+  socialDescription: string
+  socialImage: string
+  twitterCard: 'summary' | 'summary_large_image'
+}
+
+export const defaultSiteSeoConfig: SiteSeoConfig = {
+  siteName: siteConfig.name,
+  siteTitle: 'CVOPTIMIZER - AI-Powered CV Optimization & ATS Checker',
+  siteDescription:
+    'Optimize your CV with AI, beat ATS systems, and land more interviews. Free CV optimizer and ATS checker trusted by job seekers.',
+  keywords: ['CV optimizer', 'ATS checker', 'resume optimization', 'job search', 'CV builder'],
+  canonicalUrl: siteConfig.url,
+  socialTitle: 'CVOPTIMIZER - AI-Powered CV Optimization',
+  socialDescription:
+    'Optimize your CV, check ATS compatibility, build professional resumes, and create stronger job applications with CVOPTIMIZER.',
+  socialImage: siteConfig.ogImage,
+  twitterCard: 'summary_large_image',
+}
+
+function readString(value: unknown) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function readStringArray(value: unknown) {
+  return Array.isArray(value)
+    ? value.map((item) => readString(item)).filter(Boolean)
+    : readString(value)
+      ? readString(value)
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : []
+}
+
+function readUrl(value: unknown, fallback: string) {
+  const candidate = readString(value)
+
+  if (!candidate) {
+    return fallback
+  }
+
+  try {
+    return new URL(candidate).toString().replace(/\/$/, '')
+  } catch {
+    return fallback
+  }
+}
+
+export async function getSiteSeoConfig(): Promise<SiteSeoConfig> {
+  try {
+    const db = getFirebaseAdminDb()
+    const snapshot = await db.collection('site_config').doc('seo').get()
+
+    if (!snapshot.exists) {
+      return defaultSiteSeoConfig
+    }
+
+    const data = snapshot.data() || {}
+    const keywords = readStringArray(data.keywords)
+    const twitterCard = readString(data.twitterCard)
+
+    return {
+      siteName: readString(data.siteName) || defaultSiteSeoConfig.siteName,
+      siteTitle: readString(data.siteTitle) || defaultSiteSeoConfig.siteTitle,
+      siteDescription: readString(data.siteDescription) || defaultSiteSeoConfig.siteDescription,
+      keywords: keywords.length > 0 ? keywords : defaultSiteSeoConfig.keywords,
+      canonicalUrl: readUrl(data.canonicalUrl, defaultSiteSeoConfig.canonicalUrl),
+      socialTitle: readString(data.socialTitle) || readString(data.siteTitle) || defaultSiteSeoConfig.socialTitle,
+      socialDescription:
+        readString(data.socialDescription) || readString(data.siteDescription) || defaultSiteSeoConfig.socialDescription,
+      socialImage: readString(data.socialImage) || defaultSiteSeoConfig.socialImage,
+      twitterCard: twitterCard === 'summary' ? 'summary' : 'summary_large_image',
+    }
+  } catch (error) {
+    console.error('Error loading site SEO config:', error)
+    return defaultSiteSeoConfig
+  }
+}
 
 export function generateJsonLd(type: string, data: any) {
   const baseUrl = siteConfig.url;
