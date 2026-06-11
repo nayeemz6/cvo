@@ -10,7 +10,7 @@ runConfig:
 
 env:
   - variable: NEXT_PUBLIC_SITE_URL
-    value: https://cvo-web--cvo-2-9e72a.us-central1.hosted.app
+    value: https://cvoptimizer.com
     availability:
       - BUILD
       - RUNTIME
@@ -119,11 +119,11 @@ env:
       - RUNTIME
 
   - variable: STRIPE_CHECKOUT_SUCCESS_URL
-    value: https://cvo-web--cvo-2-9e72a.us-central1.hosted.app/billing/success
+    value: https://cvoptimizer.com/billing/success
     availability:
       - RUNTIME
 
   - variable: STRIPE_CHECKOUT_CANCEL_URL
-    value: https://cvo-web--cvo-2-9e72a.us-central1.hosted.app/billing/cancel
+    value: https://cvoptimizer.com/billing/cancel
     availability:
       - RUNTIME
