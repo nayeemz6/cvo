@@ -77,6 +77,10 @@ function mapBlogPost(id: string, value: Record<string, unknown>, fallbackCategor
   }
 }
 
+function isPublicBlogRecord(value: Record<string, unknown>) {
+  return value.status !== 'draft'
+}
+
 export function ToolRelatedPosts({ target }: ToolRelatedPostsProps) {
   const [posts, setPosts] = useState<RelatedBlogPost[]>([])
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -104,6 +108,7 @@ export function ToolRelatedPosts({ target }: ToolRelatedPostsProps) {
           : normalizeCvToolConfig(null)
 
         const blogPosts = blogsSnapshot.docs
+          .filter((blogDoc) => isPublicBlogRecord(blogDoc.data()))
           .map((blogDoc) => mapBlogPost(blogDoc.id, blogDoc.data(), toolConfig.relatedPosts.fallbackCategory))
           .sort((first, second) => getTimestamp(second.createdAt) - getTimestamp(first.createdAt))
 

@@ -24,7 +24,10 @@ interface BlogPost {
   featured: boolean
   featuredImage?: string
   image?: string
+  status?: 'draft' | 'published'
 }
+
+const isPublicBlogPost = (post: BlogPost) => post.status !== 'draft'
 
 export function BlogPageClient() {
   const [blogs, setBlogs] = useState<BlogPost[]>([])
@@ -46,8 +49,10 @@ export function BlogPageClient() {
             ...doc.data(),
           } as BlogPost
 
-          blogsData.push(blog)
-          if (blog.category) categorySet.add(blog.category)
+          if (isPublicBlogPost(blog)) {
+            blogsData.push(blog)
+            if (blog.category) categorySet.add(blog.category)
+          }
         })
 
         blogsData.sort((a, b) => b.createdAt?.toDate?.().getTime?.() - a.createdAt?.toDate?.().getTime?.())

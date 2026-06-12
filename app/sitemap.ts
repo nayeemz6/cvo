@@ -89,12 +89,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Dynamic routes from blogs
     const blogsSnapshot = builtInVisibility.blog !== false ? await db.collection('blogs').get() : null;
     const blogRoutes: MetadataRoute.Sitemap = blogsSnapshot
-      ? blogsSnapshot.docs.map((doc) => ({
-          url: `${baseUrl}/blog/${doc.data().slug}`,
-          lastModified: doc.data().updatedAt?.toDate?.() || new Date(),
-          changeFrequency: 'weekly' as const,
-          priority: 0.6,
-        }))
+      ? blogsSnapshot.docs
+          .filter((doc) => doc.data().status !== 'draft')
+          .map((doc) => ({
+            url: `${baseUrl}/blog/${doc.data().slug}`,
+            lastModified: doc.data().updatedAt?.toDate?.() || new Date(),
+            changeFrequency: 'weekly' as const,
+            priority: 0.6,
+          }))
       : [];
 
     const pagesSnapshot = await db.collection('pages').get();

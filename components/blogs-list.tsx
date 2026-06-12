@@ -19,6 +19,7 @@ export interface BlogPost {
   createdAt: any
   featured: boolean
   content: string
+  status?: 'draft' | 'published'
 }
 
 interface BlogsListProps {
@@ -45,8 +46,10 @@ export function BlogsList({ selectedCategory = 'All', featuredOnly = false }: Bl
             ...doc.data(),
           } as BlogPost
 
-          blogsData.push(blog)
-          if (blog.category) categorySet.add(blog.category)
+          if (blog.status !== 'draft') {
+            blogsData.push(blog)
+            if (blog.category) categorySet.add(blog.category)
+          }
         })
 
         // Sort by creation date, newest first, while tolerating older records without timestamps.

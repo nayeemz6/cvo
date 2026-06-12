@@ -33,6 +33,9 @@ const slugifyText = (value: string) =>
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
 
+const stripExcerptLeadLabel = (value: string) =>
+  value.replace(/^what\s+you['’]ll\s+learn:\s*/i, '').trim()
+
 const extractTocHeadings = (markdown: string): TocHeading[] => {
   const lines = markdown.split(/\r?\n/)
   const slugCounts = new Map<string, number>()
@@ -85,6 +88,7 @@ const getNodeText = (node: unknown): string => {
 
 export function BlogArticleContent({ excerpt, content }: BlogArticleContentProps) {
   const markdown = content?.trim() || 'No content available for this post yet.'
+  const excerptBody = excerpt ? stripExcerptLeadLabel(excerpt) : ''
 
   const tocHeadings = useMemo(() => extractTocHeadings(markdown), [markdown])
 
@@ -116,10 +120,11 @@ export function BlogArticleContent({ excerpt, content }: BlogArticleContentProps
 
   return (
     <div className="mx-auto max-w-[44rem] space-y-6 sm:space-y-8">
-      {excerpt && (
-        <div className="border-l-2 border-primary/30 pl-4 sm:pl-5">
-          <p className="font-serif text-[1.2rem] leading-9 text-foreground/78 sm:text-[1.35rem]">
-            {excerpt}
+      {excerptBody && (
+        <div className="rounded-lg border-l-4 border-primary bg-primary/10 px-5 py-4 sm:px-6">
+          <p className="text-base leading-7 text-foreground sm:text-lg sm:leading-8">
+            <span className="font-semibold text-primary">What you'll learn:</span>{' '}
+            {excerptBody}
           </p>
         </div>
       )}

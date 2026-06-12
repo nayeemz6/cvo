@@ -33,9 +33,14 @@ function buildLinkMarkup(text: string, url: string, openInNewTab: boolean) {
   return `[${text}](${url})`;
 }
 
+function removeUndefinedValues<T extends Record<string, unknown>>(value: T) {
+  return Object.fromEntries(Object.entries(value).filter(([, entryValue]) => entryValue !== undefined)) as T;
+}
+
 export function BlogForm({ initialData, blogId }: BlogFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
   const [featuredImageWarning, setFeaturedImageWarning] = useState('');
@@ -71,6 +76,7 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       metaTitle: initialData?.metaTitle || '',
       metaDescription: initialData?.metaDescription || '',
       image: initialData?.image || '',
+      status: initialData?.status || 'published',
     },
   });
 
@@ -91,6 +97,7 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       metaTitle: initialData?.metaTitle || '',
       metaDescription: initialData?.metaDescription || '',
       image: initialData?.image || '',
+      status: initialData?.status || 'published',
     });
   }, [initialData, reset]);
 
@@ -221,28 +228,43 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
     }
   };
 
-  const onSubmit = async (data: BlogInput) => {
-    setIsSubmitting(true);
+  const buildSlug = (title: string) =>
+    title
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-') || `draft-${Date.now()}`;
+
+  const saveBlog = async (data: Partial<BlogInput>, status: 'draft' | 'published') => {
     setSubmitError('');
 
     try {
-      const slug = data.title
-        .toLowerCase()
-        .replace(/[^\w\s-]/g, '')
-        .replace(/\s+/g, '-');
+      const title = data.title?.trim();
 
-      const blogData = {
+      if (!title) {
+        setSubmitError('Add a title before saving this blog post.');
+        return;
+      }
+
+      const blogData = removeUndefinedValues({
         ...data,
+        title,
+        excerpt: data.excerpt || '',
+        content: data.content || '',
+        category: data.category || 'Uncategorized',
+        author: data.author || 'CVOPTIMIZER',
         image: data.featuredImage || undefined,
         featuredImage: data.featuredImage || undefined,
         featuredImageAlt: data.featuredImageAlt || undefined,
         featuredImageCaption: data.featuredImageCaption || undefined,
-        metaTitle: data.metaTitle || data.title,
+        metaTitle: data.metaTitle || title,
         metaDescription: data.metaDescription || data.excerpt,
-        slug,
+        status,
+        slug: buildSlug(title),
         createdAt: blogId ? initialData?.createdAt : new Date(),
         updatedAt: new Date(),
-      };
+      });
 
       if (blogId) {
         await updateDoc(doc(db, 'blogs', blogId), blogData);
@@ -253,8 +275,29 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       router.push('/admin/blogs');
     } catch (error) {
       setSubmitError(getErrorMessage(error) || 'Failed to save blog');
+      throw error;
+    }
+  };
+
+  const onSubmit = async (data: BlogInput) => {
+    setIsSubmitting(true);
+
+    try {
+      await saveBlog(data, 'published');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    setIsSavingDraft(true);
+
+    try {
+      await saveBlog(getValues(), 'draft');
+    } catch {
+      // saveBlog already surfaces the user-facing error.
+    } finally {
+      setIsSavingDraft(false);
     }
   };
 
@@ -309,10 +352,14 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
         <label className="block text-sm font-medium">Excerpt *</label>
         <textarea
           {...register('excerpt')}
-          placeholder="Short summary of the post"
-          rows={2}
+          placeholder="What you'll learn: explain the practical outcome readers will get from this article."
+          rows={3}
           className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
         />
+        <div className="rounded-lg border-l-4 border-primary bg-primary/10 px-4 py-3 text-sm leading-7 text-foreground">
+          <span className="font-semibold text-primary">What you'll learn:</span>{' '}
+          {watch('excerpt') || 'Your excerpt will appear in this highlighted intro style on the article page.'}
+        </div>
         {errors.excerpt && (
           <p className="text-destructive text-sm">{errors.excerpt.message}</p>
         )}
@@ -595,13 +642,35 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
         </div>
       </div>
 
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-foreground">Publishing status</p>
+          <p className="text-xs text-muted-foreground">Drafts stay hidden from the public blog, homepage, sitemap, and related posts.</p>
+        </div>
+        <select
+          {...register('status')}
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary sm:w-44"
+        >
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+        </select>
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
         <button
           type="submit"
           disabled={isSubmitting}
           className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-opacity-90 disabled:opacity-50 font-medium transition-all"
         >
-          {isSubmitting ? 'Saving...' : blogId ? 'Update Post' : 'Create Post'}
+          {isSubmitting ? 'Publishing...' : blogId ? 'Update & Publish' : 'Publish Post'}
+        </button>
+        <button
+          type="button"
+          onClick={handleSaveDraft}
+          disabled={isSavingDraft}
+          className="px-6 py-2 rounded-lg border border-border bg-background text-foreground hover:bg-secondary disabled:opacity-50 font-medium transition-all"
+        >
+          {isSavingDraft ? 'Saving Draft...' : 'Save Draft'}
         </button>
         <button
           type="button"

@@ -120,6 +120,7 @@ export interface PublicBlogPost {
   image?: string
   metaTitle?: string
   metaDescription?: string
+  status?: 'draft' | 'published'
 }
 
 function serializeDateValue(value: unknown) {
@@ -141,6 +142,10 @@ function serializeDateValue(value: unknown) {
   }
 
   return null
+}
+
+function isPublicBlogRecord(blogData: Record<string, unknown>) {
+  return blogData.status !== 'draft'
 }
 
 export async function getHomepageContent(defaultConfig: HomepageConfig) {
@@ -170,9 +175,9 @@ export async function getHomepageContent(defaultConfig: HomepageConfig) {
   }
 
   try {
-    const blogsSnap = await db.collection('blogs').orderBy('createdAt', 'desc').limit(3).get()
+    const blogsSnap = await db.collection('blogs').orderBy('createdAt', 'desc').limit(12).get()
 
-    blogs = blogsSnap.docs.map((doc) => {
+    blogs = blogsSnap.docs.filter((doc) => isPublicBlogRecord(doc.data() as Record<string, unknown>)).map((doc) => {
       const blogData = doc.data() as Record<string, unknown>
 
       return {
@@ -186,7 +191,7 @@ export async function getHomepageContent(defaultConfig: HomepageConfig) {
         image: typeof blogData.image === 'string' ? blogData.image : undefined,
         excerpt: typeof blogData.excerpt === 'string' ? blogData.excerpt : undefined,
       }
-    })
+    }).slice(0, 3)
   } catch (error) {
     console.error('Error fetching blogs:', error)
   }
@@ -254,7 +259,9 @@ export async function getJobDetailContent(slug: string) {
 export async function getBlogDetailContent(slug: string) {
   const db = getFirebaseAdminDb()
   const postsSnapshot = await db.collection('blogs').get()
-  const posts = postsSnapshot.docs.map((doc) => mapPublicBlogPost(doc.id, doc.data() as Record<string, unknown>))
+  const posts = postsSnapshot.docs
+    .filter((doc) => isPublicBlogRecord(doc.data() as Record<string, unknown>))
+    .map((doc) => mapPublicBlogPost(doc.id, doc.data() as Record<string, unknown>))
   const post = posts.find((item) => item.slug === slug) || null
 
   if (!post) {
@@ -328,6 +335,7 @@ function mapPublicBlogPost(id: string, blogData: Record<string, unknown>): Publi
     image: typeof blogData.image === 'string' ? blogData.image : undefined,
     metaTitle: typeof blogData.metaTitle === 'string' ? blogData.metaTitle : undefined,
     metaDescription: typeof blogData.metaDescription === 'string' ? blogData.metaDescription : undefined,
+    status: blogData.status === 'draft' ? 'draft' : 'published',
   }
 }
 

@@ -94,6 +94,7 @@ export const blogSchema = z.object({
     .optional()
     .or(z.literal(''))
     .transform((value) => value || undefined),
+  status: z.enum(['draft', 'published']).default('published'),
 });
 
 export type BlogInput = z.infer<typeof blogSchema>;

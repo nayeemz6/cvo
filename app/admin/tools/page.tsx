@@ -132,6 +132,7 @@ export default function AdminToolsPage() {
         setRelatedPosts(nextToolConfig.relatedPosts)
         setBlogOptions(
           blogsSnap.docs
+            .filter((blogDoc) => blogDoc.data().status !== 'draft')
             .map((blogDoc) => {
               const data = blogDoc.data() as Record<string, unknown>
               return {

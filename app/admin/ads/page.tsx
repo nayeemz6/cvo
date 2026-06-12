@@ -9,6 +9,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
 
 import { Badge } from '@/components/ui/badge'
@@ -99,6 +100,7 @@ export default function AdsManagerPage() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [formData, setFormData] = useState<Partial<AdSlot>>({})
   const [savingSlot, setSavingSlot] = useState(false)
+  const [turningAllOff, setTurningAllOff] = useState(false)
 
   useEffect(() => {
     void fetchSlots()
@@ -155,6 +157,51 @@ export default function AdsManagerPage() {
     } catch (error) {
       console.error('[ads] Error initializing slots:', error)
       toast.error('Failed to initialize slots')
+    }
+  }
+
+  const turnAllSlotsOff = async () => {
+    if (!confirm('Turn off every ad slot and disable global ad display? This keeps ad code saved but hides ads site-wide.')) {
+      return
+    }
+
+    setTurningAllOff(true)
+
+    try {
+      const batch = writeBatch(db)
+
+      AD_SLOTS.forEach((slot) => {
+        batch.set(
+          doc(db, 'ads_config', slot.positionId),
+          {
+            positionId: slot.positionId,
+            label: slot.label,
+            page: slot.page,
+            size: slot.size,
+            sizeLabel: slot.sizeLabel,
+            active: false,
+            updatedAt: Timestamp.now(),
+          },
+          { merge: true }
+        )
+      })
+      batch.set(
+        doc(db, 'site_config', 'premium_settings'),
+        {
+          adsEnabled: false,
+          updatedAt: Timestamp.now(),
+        },
+        { merge: true }
+      )
+
+      await batch.commit()
+      await fetchSlots()
+      toast.success('All ads are now turned off site-wide')
+    } catch (error) {
+      console.error('[ads] Error turning all slots off:', error)
+      toast.error('Failed to turn all ad slots off')
+    } finally {
+      setTurningAllOff(false)
     }
   }
 
@@ -251,9 +298,20 @@ export default function AdsManagerPage() {
           <h1 className="break-words text-3xl font-bold font-serif">Ads Manager</h1>
           <p className="text-muted-foreground">Control 20 core ad slots across your website</p>
         </div>
-        <Button onClick={initializeAllSlots} size="lg" className="w-full bg-primary hover:bg-primary/90 sm:w-auto">
-          Initialize All Slots
-        </Button>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button onClick={initializeAllSlots} size="lg" className="w-full bg-primary hover:bg-primary/90 sm:w-auto">
+            Initialize All Slots
+          </Button>
+          <Button
+            onClick={turnAllSlotsOff}
+            disabled={turningAllOff}
+            size="lg"
+            variant="outline"
+            className="w-full border-destructive/40 text-destructive hover:bg-destructive/10 sm:w-auto"
+          >
+            {turningAllOff ? 'Turning Ads Off...' : 'Turn All Ads Off'}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

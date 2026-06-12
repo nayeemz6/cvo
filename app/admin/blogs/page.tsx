@@ -11,6 +11,7 @@ interface Blog {
   category: string;
   author: string;
   createdAt: any;
+  status?: 'draft' | 'published';
 }
 
 export default function BlogsManagementPage() {
@@ -26,7 +27,13 @@ export default function BlogsManagementPage() {
       querySnapshot.forEach((doc) => {
         blogsData.push({ id: doc.id, ...doc.data() } as Blog);
       });
-      setBlogs(blogsData.sort((a, b) => b.createdAt?.toDate?.() - a.createdAt?.toDate?.()));
+      setBlogs(
+        blogsData.sort((a, b) => {
+          const aTime = a.createdAt?.toDate?.()?.getTime?.() ?? 0;
+          const bTime = b.createdAt?.toDate?.()?.getTime?.() ?? 0;
+          return bTime - aTime;
+        })
+      );
     } catch (error) {
       console.error('Error fetching blogs:', error);
     } finally {
@@ -100,6 +107,15 @@ export default function BlogsManagementPage() {
                   <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
                     <span>📁 {blog.category}</span>
                     <span>✍️ {blog.author}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        blog.status === 'draft'
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-green-100 text-green-800'
+                      }`}
+                    >
+                      {blog.status === 'draft' ? 'Draft' : 'Published'}
+                    </span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
