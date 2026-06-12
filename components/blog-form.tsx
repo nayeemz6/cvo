@@ -24,6 +24,7 @@ interface BlogFormProps {
 
 const FEATURED_IMAGE_RECOMMENDED_WIDTH = 1200;
 const FEATURED_IMAGE_RECOMMENDED_HEIGHT = 630;
+const DEFAULT_EXCERPT_LABEL = "What you'll learn";
 
 function buildLinkMarkup(text: string, url: string, openInNewTab: boolean) {
   if (openInNewTab) {
@@ -70,6 +71,7 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
     defaultValues: {
       ...initialData,
       tags: initialData?.tags || [],
+      excerptLabel: initialData?.excerptLabel || DEFAULT_EXCERPT_LABEL,
       featuredImage: initialData?.featuredImage || initialData?.image || '',
       featuredImageAlt: initialData?.featuredImageAlt || '',
       featuredImageCaption: initialData?.featuredImageCaption || '',
@@ -91,6 +93,7 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
     reset({
       ...initialData,
       tags: initialData?.tags || [],
+      excerptLabel: initialData?.excerptLabel || DEFAULT_EXCERPT_LABEL,
       featuredImage: initialData?.featuredImage || initialData?.image || '',
       featuredImageAlt: initialData?.featuredImageAlt || '',
       featuredImageCaption: initialData?.featuredImageCaption || '',
@@ -250,6 +253,7 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       const blogData = removeUndefinedValues({
         ...data,
         title,
+        excerptLabel: data.excerptLabel || DEFAULT_EXCERPT_LABEL,
         excerpt: data.excerpt || '',
         content: data.content || '',
         category: data.category || 'Uncategorized',
@@ -349,15 +353,30 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
       </div>
 
       <div className="space-y-2">
+        <label className="block text-sm font-medium">Excerpt Label</label>
+        <input
+          {...register('excerptLabel')}
+          type="text"
+          placeholder={DEFAULT_EXCERPT_LABEL}
+          className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+        {errors.excerptLabel && (
+          <p className="text-destructive text-sm">{errors.excerptLabel.message}</p>
+        )}
+      </div>
+
+      <div className="space-y-2">
         <label className="block text-sm font-medium">Excerpt *</label>
         <textarea
           {...register('excerpt')}
-          placeholder="What you'll learn: explain the practical outcome readers will get from this article."
+          placeholder="Explain the practical outcome readers will get from this article."
           rows={3}
           className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
         />
         <div className="rounded-lg border-l-4 border-primary bg-primary/10 px-4 py-3 text-sm leading-7 text-foreground">
-          <span className="font-semibold text-primary">What you'll learn:</span>{' '}
+          <span className="font-semibold text-primary">
+            {watch('excerptLabel') || DEFAULT_EXCERPT_LABEL}:
+          </span>{' '}
           {watch('excerpt') || 'Your excerpt will appear in this highlighted intro style on the article page.'}
         </div>
         {errors.excerpt && (

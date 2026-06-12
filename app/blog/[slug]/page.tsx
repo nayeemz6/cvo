@@ -209,7 +209,11 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
             {post ? (
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
                 <div className="lg:col-span-8 xl:col-span-9">
-                  <BlogArticleContent excerpt={post.excerpt} content={post.content} />
+                  <BlogArticleContent
+                    excerptLabel={post.excerptLabel}
+                    excerpt={post.excerpt}
+                    content={post.content}
+                  />
 
                   <Card className="p-8 mt-12 bg-primary/5">
                     <h3 className="font-serif text-xl font-bold text-foreground mb-2">

@@ -73,6 +73,12 @@ export type JobInput = z.infer<typeof jobSchema>;
 
 export const blogSchema = z.object({
   title: z.string().min(1, 'Title is required'),
+  excerptLabel: z
+    .string()
+    .max(40, 'Excerpt label should be 40 characters or less')
+    .optional()
+    .or(z.literal(''))
+    .transform((value) => value || undefined),
   excerpt: z.string().min(10, 'Excerpt must be at least 10 characters'),
   content: z.string().min(50, 'Content must be at least 50 characters'),
   category: z.string().min(1, 'Category is required'),

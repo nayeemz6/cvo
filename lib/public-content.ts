@@ -107,6 +107,7 @@ export interface PublicBlogPost {
   id: string
   title: string
   slug: string
+  excerptLabel?: string
   excerpt?: string
   content?: string
   author?: string
@@ -322,6 +323,7 @@ function mapPublicBlogPost(id: string, blogData: Record<string, unknown>): Publi
     id,
     title: (blogData.title as string) || 'Untitled',
     slug: (blogData.slug as string) || id,
+    excerptLabel: typeof blogData.excerptLabel === 'string' ? blogData.excerptLabel : undefined,
     excerpt: typeof blogData.excerpt === 'string' ? blogData.excerpt : undefined,
     content: typeof blogData.content === 'string' ? blogData.content : undefined,
     author: typeof blogData.author === 'string' ? blogData.author : undefined,

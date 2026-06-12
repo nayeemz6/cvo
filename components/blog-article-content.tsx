@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 const MarkdownPreview = dynamic(() => import('@uiw/react-markdown-preview'), { ssr: false })
 
 interface BlogArticleContentProps {
+  excerptLabel?: string
   excerpt?: string
   content?: string
 }
@@ -86,9 +87,10 @@ const getNodeText = (node: unknown): string => {
   return ''
 }
 
-export function BlogArticleContent({ excerpt, content }: BlogArticleContentProps) {
+export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArticleContentProps) {
   const markdown = content?.trim() || 'No content available for this post yet.'
   const excerptBody = excerpt ? stripExcerptLeadLabel(excerpt) : ''
+  const leadLabel = excerptLabel?.trim() || "What you'll learn"
 
   const tocHeadings = useMemo(() => extractTocHeadings(markdown), [markdown])
 
@@ -123,7 +125,7 @@ export function BlogArticleContent({ excerpt, content }: BlogArticleContentProps
       {excerptBody && (
         <div className="rounded-lg border-l-4 border-primary bg-primary/10 px-5 py-4 sm:px-6">
           <p className="text-base leading-7 text-foreground sm:text-lg sm:leading-8">
-            <span className="font-semibold text-primary">What you'll learn:</span>{' '}
+            <span className="font-semibold text-primary">{leadLabel}:</span>{' '}
             {excerptBody}
           </p>
         </div>
