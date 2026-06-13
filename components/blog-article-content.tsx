@@ -86,7 +86,7 @@ const extractTocHeadings = (markdown: string): TocHeading[] => {
 
     if (inCodeBlock) continue
 
-    const match = trimmed.match(/^(#{2,3})\s+(.+?)\s*#*$/)
+    const match = trimmed.match(/^(#{1,3})\s+(.+?)\s*#*$/)
     if (!match) continue
 
     const [, hashes, rawText] = match
@@ -132,7 +132,7 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
     const slugCounts = new Map<string, number>()
 
     const createHeading =
-      (tag: 'h2' | 'h3') =>
+      (tag: 'h1' | 'h2' | 'h3') =>
       ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
         const text = stripMarkdownHeadingMarkup(getNodeText(children))
         const baseSlug = slugifyText(text) || tag
@@ -149,6 +149,7 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
       }
 
     return {
+      h1: createHeading('h1'),
       h2: createHeading('h2'),
       h3: createHeading('h3'),
     }
@@ -177,7 +178,11 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
                   <a
                     href={`#${heading.id}`}
                     className={`block text-sm text-foreground transition hover:text-primary ${
-                      heading.level === 3 ? 'pl-3 text-muted-foreground sm:pl-4' : ''
+                      heading.level === 2
+                        ? 'pl-3 text-muted-foreground sm:pl-4'
+                        : heading.level === 3
+                          ? 'pl-6 text-muted-foreground sm:pl-8'
+                          : ''
                     }`}
                   >
                     {heading.text}
