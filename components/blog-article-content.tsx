@@ -142,7 +142,7 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
         const Tag = tag
 
         return (
-          <Tag id={id} {...props}>
+          <Tag {...props} id={id}>
             {children}
           </Tag>
         )
@@ -202,7 +202,7 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
           className="
             max-w-none !bg-transparent !p-0
             font-serif text-[1.14rem] leading-[1.95] text-foreground
-            [&_h1]:font-serif [&_h1]:text-4xl [&_h1]:font-bold [&_h1]:text-foreground
+            [&_h1]:scroll-mt-24 [&_h1]:font-serif [&_h1]:text-4xl [&_h1]:font-bold [&_h1]:text-foreground
             [&_h2]:mt-12 [&_h2]:scroll-mt-24 [&_h2]:pt-2 [&_h2]:font-sans [&_h2]:text-[2rem] [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-foreground
             [&_h3]:mt-8 [&_h3]:scroll-mt-24 [&_h3]:font-sans [&_h3]:text-[1.5rem] [&_h3]:font-semibold [&_h3]:leading-tight [&_h3]:text-foreground
             [&_p]:my-5 [&_p]:text-foreground/88
