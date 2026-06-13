@@ -3587,8 +3587,8 @@ export function CVBuilderForm() {
           onRemove={(id) => setForm((current) => ({ ...current, additionalSections: current.additionalSections.filter((item) => item.id !== id) }))}
           renderItem={(item) => (
             <div className="space-y-4">
-              <Field label="Section Title" value={item.title} onChange={(value) => setForm((current) => ({ ...current, additionalSections: current.additionalSections.map((entry) => entry.id === item.id ? { ...entry, title: value } : entry) }))} placeholder="Languages" />
-              <TextBlock label="Section Content" value={item.content} onChange={(value) => setForm((current) => ({ ...current, additionalSections: current.additionalSections.map((entry) => entry.id === item.id ? { ...entry, content: value } : entry) }))} placeholder={"English - Fluent\nBengali - Native"} />
+              <Field label="Section Title" value={item.title} onChange={(value) => setForm((current) => ({ ...current, additionalSections: current.additionalSections.map((entry) => entry.id === item.id ? { ...entry, title: value } : entry) }))} />
+              <TextBlock label="Section Content" value={item.content} onChange={(value) => setForm((current) => ({ ...current, additionalSections: current.additionalSections.map((entry) => entry.id === item.id ? { ...entry, content: value } : entry) }))} />
             </div>
           )}
         />
