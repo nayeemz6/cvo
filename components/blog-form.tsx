@@ -34,6 +34,10 @@ function buildLinkMarkup(text: string, url: string, openInNewTab: boolean) {
   return `[${text}](${url})`;
 }
 
+function buildImageMarkup(altText: string, url: string) {
+  return `![${altText}](${url})\n*Caption: Add a short image caption here.*`;
+}
+
 function removeUndefinedValues<T extends Record<string, unknown>>(value: T) {
   return Object.fromEntries(Object.entries(value).filter(([, entryValue]) => entryValue !== undefined)) as T;
 }
@@ -208,7 +212,7 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
     try {
       const { downloadUrl } = await uploadImageToFirebaseStorage(file, 'blog-images/content');
       const altText = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Article image';
-      insertIntoContent(`![${altText}](${downloadUrl})`);
+      insertIntoContent(buildImageMarkup(altText, downloadUrl));
     } catch (error) {
       setImageUploadError(getErrorMessage(error) || 'Failed to upload the image to Firebase Storage.');
     } finally {
@@ -321,7 +325,7 @@ export function BlogForm({ initialData, blogId }: BlogFormProps) {
             insertIntoContent(
               markdownDialogMode === 'link'
                 ? buildLinkMarkup(text, url, openInNewTab)
-                : `![${text}](${url})`
+                : buildImageMarkup(text, url)
             );
           }}
         />

@@ -37,6 +37,39 @@ const slugifyText = (value: string) =>
 const stripExcerptLeadLabel = (value: string) =>
   value.replace(/^what\s+you['’]ll\s+learn:\s*/i, '').trim()
 
+const escapeHtmlAttribute = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+
+const escapeHtmlText = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+const stripCaptionMarkup = (value: string) =>
+  value
+    .replace(/^[_*\s]+|[_*\s]+$/g, '')
+    .replace(/^\*{0,3}\s*/, '')
+    .replace(/\*{0,3}\s*$/g, '')
+    .trim()
+
+const renderCaptionedImages = (markdown: string) =>
+  markdown.replace(
+    /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)[ \t]*\r?\n[ \t]*(?:\*{1,3}|_{1,3})?Caption:\*{0,3}[ \t]*(.+?)(?:\*{1,3}|_{1,3})?[ \t]*(?=\r?\n{2,}|$)/gi,
+    (_match, alt: string, src: string, rawCaption: string) => {
+      const caption = stripCaptionMarkup(rawCaption)
+
+      if (!caption) {
+        return `![${alt}](${src})`
+      }
+
+      return `<figure class="blog-content-figure"><img src="${escapeHtmlAttribute(src)}" alt="${escapeHtmlAttribute(
+        alt
+      )}" loading="lazy" /><figcaption>${escapeHtmlText(caption)}</figcaption></figure>`
+    }
+  )
+
 const extractTocHeadings = (markdown: string): TocHeading[] => {
   const lines = markdown.split(/\r?\n/)
   const slugCounts = new Map<string, number>()
@@ -88,11 +121,12 @@ const getNodeText = (node: unknown): string => {
 }
 
 export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArticleContentProps) {
-  const markdown = content?.trim() || 'No content available for this post yet.'
+  const rawMarkdown = content?.trim() || 'No content available for this post yet.'
+  const markdown = renderCaptionedImages(rawMarkdown)
   const excerptBody = excerpt ? stripExcerptLeadLabel(excerpt) : ''
   const leadLabel = excerptLabel?.trim() || "What you'll learn"
 
-  const tocHeadings = useMemo(() => extractTocHeadings(markdown), [markdown])
+  const tocHeadings = useMemo(() => extractTocHeadings(rawMarkdown), [rawMarkdown])
 
   const headingComponents = useMemo(() => {
     const slugCounts = new Map<string, number>()
@@ -178,6 +212,9 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
             [&_pre_code]:bg-transparent [&_pre_code]:p-0
             [&_a]:font-sans [&_a]:font-medium [&_a]:text-primary [&_a]:underline-offset-4 hover:[&_a]:underline
             [&_img]:my-7 [&_img]:rounded-2xl
+            [&_.blog-content-figure]:my-8 [&_.blog-content-figure]:text-center
+            [&_.blog-content-figure_img]:mx-auto [&_.blog-content-figure_img]:my-0 [&_.blog-content-figure_img]:rounded-2xl
+            [&_.blog-content-figure_figcaption]:mx-auto [&_.blog-content-figure_figcaption]:mt-3 [&_.blog-content-figure_figcaption]:max-w-2xl [&_.blog-content-figure_figcaption]:font-sans [&_.blog-content-figure_figcaption]:text-sm [&_.blog-content-figure_figcaption]:italic [&_.blog-content-figure_figcaption]:leading-6 [&_.blog-content-figure_figcaption]:text-muted-foreground
             [&_hr]:my-8 [&_hr]:border-border
             [&_table]:my-7 [&_table]:w-full [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border [&_table]:border-border
             [&_th]:bg-muted/50 [&_th]:px-4 [&_th]:py-3 [&_th]:text-left

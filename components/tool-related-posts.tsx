@@ -142,11 +142,14 @@ export function ToolRelatedPosts({ target }: ToolRelatedPostsProps) {
   }, [target])
 
   const visiblePosts = useMemo(() => {
-    const selectedPosts = selectedIds
+    if (selectedIds.length === 0) {
+      return []
+    }
+
+    return selectedIds
       .map((id) => posts.find((post) => post.id === id))
       .filter((post): post is RelatedBlogPost => Boolean(post))
-
-    return (selectedPosts.length > 0 ? selectedPosts : posts).slice(0, 3)
+      .slice(0, 3)
   }, [posts, selectedIds])
 
   if (loading) {
