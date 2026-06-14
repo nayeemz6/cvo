@@ -101,6 +101,7 @@ export default function AdsManagerPage() {
   const [formData, setFormData] = useState<Partial<AdSlot>>({})
   const [savingSlot, setSavingSlot] = useState(false)
   const [turningAllOff, setTurningAllOff] = useState(false)
+  const [turningAllOn, setTurningAllOn] = useState(false)
 
   useEffect(() => {
     void fetchSlots()
@@ -205,6 +206,51 @@ export default function AdsManagerPage() {
     }
   }
 
+  const turnAllSlotsOn = async () => {
+    if (!confirm('Turn on every ad slot and enable global ad display? Slots without ad code will stay empty until code is added.')) {
+      return
+    }
+
+    setTurningAllOn(true)
+
+    try {
+      const batch = writeBatch(db)
+
+      AD_SLOTS.forEach((slot) => {
+        batch.set(
+          doc(db, 'ads_config', slot.positionId),
+          {
+            positionId: slot.positionId,
+            label: slot.label,
+            page: slot.page,
+            size: slot.size,
+            sizeLabel: slot.sizeLabel,
+            active: true,
+            updatedAt: Timestamp.now(),
+          },
+          { merge: true }
+        )
+      })
+      batch.set(
+        doc(db, 'site_config', 'premium_settings'),
+        {
+          adsEnabled: true,
+          updatedAt: Timestamp.now(),
+        },
+        { merge: true }
+      )
+
+      await batch.commit()
+      await fetchSlots()
+      toast.success('All ad slots are now turned on site-wide')
+    } catch (error) {
+      console.error('[ads] Error turning all slots on:', error)
+      toast.error('Failed to turn all ad slots on')
+    } finally {
+      setTurningAllOn(false)
+    }
+  }
+
   const toggleSlotActive = async (positionId: string, newActive: boolean) => {
     try {
       await updateDoc(doc(db, 'ads_config', positionId), {
@@ -303,8 +349,17 @@ export default function AdsManagerPage() {
             Initialize All Slots
           </Button>
           <Button
+            onClick={turnAllSlotsOn}
+            disabled={turningAllOn || turningAllOff}
+            size="lg"
+            variant="outline"
+            className="w-full border-primary/40 text-primary hover:bg-primary/10 sm:w-auto"
+          >
+            {turningAllOn ? 'Turning Ads On...' : 'Turn All Ads On'}
+          </Button>
+          <Button
             onClick={turnAllSlotsOff}
-            disabled={turningAllOff}
+            disabled={turningAllOff || turningAllOn}
             size="lg"
             variant="outline"
             className="w-full border-destructive/40 text-destructive hover:bg-destructive/10 sm:w-auto"

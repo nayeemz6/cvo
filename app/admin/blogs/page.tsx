@@ -61,9 +61,9 @@ export default function BlogsManagementPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-4xl font-bold font-serif text-foreground">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="break-words text-3xl font-bold font-serif text-foreground sm:text-4xl">
             Manage Blogs
           </h1>
           <p className="text-muted-foreground mt-2">
@@ -72,7 +72,7 @@ export default function BlogsManagementPage() {
         </div>
         <Link
           href="/admin/blogs/new"
-          className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-opacity-90 font-medium transition-all"
+          className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-6 py-2 font-medium text-primary-foreground transition-all hover:bg-opacity-90 sm:w-auto"
         >
           + New Post
         </Link>
@@ -97,14 +97,14 @@ export default function BlogsManagementPage() {
           {blogs.map((blog) => (
             <div
               key={blog.id}
-              className="bg-card border border-border rounded-lg p-6 hover:border-primary transition-all"
+              className="bg-card border border-border rounded-lg p-4 hover:border-primary transition-all sm:p-6"
             >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <h3 className="text-xl font-bold text-foreground">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <h3 className="break-words text-xl font-bold text-foreground">
                     {blog.title}
                   </h3>
-                  <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                     <span>📁 {blog.category}</span>
                     <span>✍️ {blog.author}</span>
                     <span
@@ -118,17 +118,17 @@ export default function BlogsManagementPage() {
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                   <Link
                     href={`/admin/blogs/${blog.id}`}
-                    className="px-4 py-2 bg-secondary text-foreground rounded-lg hover:bg-opacity-80 text-sm font-medium transition-all"
+                    className="inline-flex w-full items-center justify-center rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-all hover:bg-opacity-80 sm:w-auto"
                   >
                     Edit
                   </Link>
                   <button
                     onClick={() => handleDelete(blog.id)}
                     disabled={deleteLoading === blog.id}
-                    className="px-4 py-2 bg-destructive text-destructive-foreground rounded-lg hover:bg-opacity-90 disabled:opacity-50 text-sm font-medium transition-all"
+                    className="inline-flex w-full items-center justify-center rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground transition-all hover:bg-opacity-90 disabled:opacity-50 sm:w-auto"
                   >
                     {deleteLoading === blog.id ? 'Deleting...' : 'Delete'}
                   </button>

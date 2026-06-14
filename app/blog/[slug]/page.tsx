@@ -180,13 +180,13 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
         </section>
 
         {featuredImage && post && (
-          <section className="py-8 border-b border-border bg-background">
+          <section className="border-b border-border bg-background py-6 sm:py-8">
             <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-              <figure className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+              <figure className="overflow-hidden rounded-2xl border border-border bg-muted/30 shadow-sm sm:rounded-3xl">
                 <img
                   src={featuredImage}
                   alt={post.featuredImageAlt || post.title}
-                  className="h-[240px] w-full object-cover sm:h-[340px] lg:h-[460px]"
+                  className="h-auto w-full object-contain sm:h-[340px] sm:object-cover lg:h-[460px]"
                 />
                 {post.featuredImageCaption ? (
                   <figcaption className="border-t border-border bg-card px-5 py-3 text-sm text-muted-foreground">
