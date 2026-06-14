@@ -75,9 +75,16 @@ export function BlogPageClient() {
 
   const featuredPost = filteredPosts.find((post) => post.featured)
   const otherPosts = filteredPosts.filter((post) => !post.featured)
-  const visiblePostsBeforeInlineSlot = featuredPost ? 1 : 0
+  const targetVisiblePostsBeforeInline = 3
+  const featuredPostCount = featuredPost ? 1 : 0
   const inlineInsertIndex =
-    otherPosts.length > 0 ? Math.max(0, Math.min(2 - visiblePostsBeforeInlineSlot, otherPosts.length - 1)) : -1
+    otherPosts.length > 0
+      ? Math.max(
+          0,
+          Math.min(targetVisiblePostsBeforeInline - featuredPostCount - 1, otherPosts.length - 1)
+        )
+      : -1
+  const showInlineSlotAfterFeaturedOnly = Boolean(featuredPost) && otherPosts.length === 0
 
   return (
     <>
@@ -90,12 +97,6 @@ export function BlogPageClient() {
             <p className="text-lg text-muted-foreground">
               Expert advice to help you optimize your CV, pass ATS systems, and land your dream job.
             </p>
-          </div>
-        </section>
-
-        <section className="bg-muted py-4 border-b border-border">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AdSlot slotName="blog-after-featured" />
           </div>
         </section>
 
@@ -138,6 +139,22 @@ export function BlogPageClient() {
                   </div>
                 </Card>
               </Link>
+            </div>
+          </section>
+        )}
+
+        {!loading && featuredPost && (
+          <section className="bg-muted py-4 border-b border-border">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <AdSlot slotName="blog-after-featured" />
+            </div>
+          </section>
+        )}
+
+        {!loading && showInlineSlotAfterFeaturedOnly && (
+          <section className="py-6 border-b border-border">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-center">
+              <AdSlot slotName="blog-inline" />
             </div>
           </section>
         )}

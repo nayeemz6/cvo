@@ -179,6 +179,12 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
           </div>
         </section>
 
+        <section className="bg-muted py-4 border-b border-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <AdSlot slotName="blog-detail-after-intro" />
+          </div>
+        </section>
+
         {featuredImage && post && (
           <section className="border-b border-border bg-background py-6 sm:py-8">
             <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -197,12 +203,6 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
             </div>
           </section>
         )}
-
-        <section className="bg-muted py-4 border-b border-border">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AdSlot slotName="blog-detail-after-intro" />
-          </div>
-        </section>
 
         <section className="py-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
