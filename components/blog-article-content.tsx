@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { useMemo } from 'react'
+import { AdSlot } from '@/components/ads/ad-slot'
 
 const MarkdownPreview = dynamic(() => import('@uiw/react-markdown-preview'), { ssr: false })
 
@@ -165,6 +166,11 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
           </p>
         </div>
       )}
+
+      <AdSlot
+        slotName="blog-detail-inline"
+        className="my-2 flex justify-center rounded-2xl border border-border/70 bg-muted/35 px-3 py-4 sm:px-5"
+      />
 
       {tocHeadings.length > 0 && (
         <div className="rounded-2xl border border-border/70 bg-secondary/55 p-4 sm:p-5">

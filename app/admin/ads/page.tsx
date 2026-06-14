@@ -68,6 +68,7 @@ const AD_SLOTS: AdSlot[] = [
   { positionId: 'blog-after-featured', label: 'Blog After Featured Post', page: 'Blog List', size: '728x90', sizeLabel: 'Leaderboard', active: false, adCode: '', updatedAt: null },
   { positionId: 'blog-inline', label: 'Blog Inline (After 3rd)', page: 'Blog List', size: '336x280', sizeLabel: 'Large Rectangle', active: false, adCode: '', updatedAt: null },
   { positionId: 'blog-detail-after-intro', label: 'Blog Detail After Intro', page: 'Blog Detail', size: '336x280', sizeLabel: 'Large Rectangle', active: false, adCode: '', updatedAt: null },
+  { positionId: 'blog-detail-inline', label: 'Blog Detail Inline Content', page: 'Blog Detail', size: '336x280', sizeLabel: 'Large Rectangle', active: false, adCode: '', updatedAt: null },
   { positionId: 'blog-detail-end', label: 'Blog Detail End', page: 'Blog Detail', size: '728x90', sizeLabel: 'Leaderboard', active: false, adCode: '', updatedAt: null },
 ]
 
@@ -342,7 +343,7 @@ export default function AdsManagerPage() {
       <div className="space-y-4">
         <div>
           <h1 className="break-words text-3xl font-bold font-serif">Ads Manager</h1>
-          <p className="text-muted-foreground">Control 20 core ad slots across your website</p>
+          <p className="text-muted-foreground">Control core ad slots across your website</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button onClick={initializeAllSlots} size="lg" className="w-full bg-primary hover:bg-primary/90 sm:w-auto">
