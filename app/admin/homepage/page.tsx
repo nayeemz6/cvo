@@ -28,6 +28,11 @@ interface HomepageHeroConfig {
   subheadline: string
   trustLine?: string
   proofPoints?: string[]
+  steps?: Array<{
+    number: string
+    title: string
+    description: string
+  }>
   primaryBtnText: string
   primaryBtnLink: string
   secondaryBtnText: string
@@ -46,6 +51,12 @@ interface HomepageFeatureItem {
   description: string
   link: string
   linkText: string
+}
+
+interface HomepageAtsAnalysisItem {
+  icon: string
+  title: string
+  description: string
 }
 
 interface HomepageCtaConfig {
@@ -89,6 +100,13 @@ interface HomepageConfig {
     subheading: string
     items: HomepageFeatureItem[]
   }
+  atsAnalysis: {
+    visible: boolean
+    heading: string
+    buttonText: string
+    buttonLink: string
+    items: HomepageAtsAnalysisItem[]
+  }
   cta: HomepageCtaConfig
   appDownload: HomepageAppDownloadConfig
   blogs: HomepageContentListConfig
@@ -127,6 +145,11 @@ function mergeHomepageConfig(base: HomepageConfig, incoming?: Partial<HomepageCo
       ...(incoming.features || {}),
       items: incoming.features?.items || base.features.items,
     },
+    atsAnalysis: {
+      ...base.atsAnalysis,
+      ...(incoming.atsAnalysis || {}),
+      items: incoming.atsAnalysis?.items || base.atsAnalysis.items,
+    },
     cta: { ...base.cta, ...(incoming.cta || {}) },
     appDownload: { ...base.appDownload, ...(incoming.appDownload || {}) },
     blogs: { ...base.blogs, ...(incoming.blogs || {}) },
@@ -146,8 +169,11 @@ function normalizeHomepageConfig(config: HomepageConfig): HomepageConfig {
     hero.badge = 'AI CV Optimizer'
   }
 
-  if (hero.headline === 'Land Your Dream Job with a Perfect CV') {
-    hero.headline = 'Optimize Your CV for the Job You Want'
+  if (
+    hero.headline === 'Land Your Dream Job with a Perfect CV' ||
+    hero.headline === 'Optimize Your CV for the Job You Want'
+  ) {
+    hero.headline = 'Get a Smart CV Review in 3 Steps'
   }
 
   if (
@@ -166,6 +192,72 @@ function normalizeHomepageConfig(config: HomepageConfig): HomepageConfig {
     hero.proofPoints = ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export']
   }
 
+  if (!Array.isArray(hero.steps) || hero.steps.length === 0) {
+    hero.steps = [
+      {
+        number: '1',
+        title: 'Upload your CV',
+        description: 'Choose your current CV or upload a file for a quick review before you apply.',
+      },
+      {
+        number: '2',
+        title: 'Get your ATS score',
+        description: 'See keyword gaps, match quality, formatting risks, and the strongest areas to improve.',
+      },
+      {
+        number: '3',
+        title: 'Improve your CV with confidence',
+        description: 'Apply editable AI rewrites, review the final version, and download a polished PDF.',
+      },
+    ]
+  }
+
+  const atsAnalysis = { ...config.atsAnalysis }
+  if (
+    atsAnalysis.heading === 'How CVOPTIMIZER Analyses Your CV with ATS Checker' ||
+    atsAnalysis.items.some((item) => item.title === 'ATS compatibility')
+  ) {
+    atsAnalysis.heading = 'How CVOPTIMIZER Reviews Your CV Against a Job Description'
+    atsAnalysis.items = [
+      {
+        icon: 'Bot',
+        title: 'ATS match score',
+        description:
+          'See an estimated ATS score and overall match score based on your CV content and the job description you paste.',
+      },
+      {
+        icon: 'Gem',
+        title: 'Editable AI rewrites',
+        description:
+          'Generate grounded rewrite candidates, edit them inline, accept the strongest ones, and apply them to your final CV.',
+      },
+      {
+        icon: 'Puzzle',
+        title: 'Keyword gaps',
+        description:
+          'Compare your CV with the role requirements and identify missing skills, tools, frameworks, and job-specific terms.',
+      },
+      {
+        icon: 'CheckSquare',
+        title: 'Parsed CV review',
+        description:
+          'Review the parsed CV sections, parser confidence, and low-confidence areas before using the generated result.',
+      },
+      {
+        icon: 'ThumbsUp',
+        title: 'Evidence-based suggestions',
+        description:
+          'Get high-priority fixes and quick wins based on matched, partially matched, and missing job requirements.',
+      },
+      {
+        icon: 'PhoneCall',
+        title: 'Export-ready CV',
+        description:
+          'Preview the optimized CV, switch templates, and download a polished PDF when the result looks right.',
+      },
+    ]
+  }
+
   const stats = { ...config.stats }
   if (stats.items.some((item) => item.label === 'ATS Pass Rate')) {
     stats.items = [
@@ -176,7 +268,7 @@ function normalizeHomepageConfig(config: HomepageConfig): HomepageConfig {
     ]
   }
 
-  return { ...config, hero, stats }
+  return { ...config, hero, atsAnalysis, stats }
 }
 
 function TestimonialsManager({ config, setConfig, saveSection, saving }: TestimonialsManagerProps) {
@@ -539,11 +631,28 @@ function TestimonialsManager({ config, setConfig, saveSection, saving }: Testimo
 const defaultHomepageConfig: HomepageConfig = {
   hero: {
     badge: 'AI CV Optimizer',
-    headline: 'Optimize Your CV for the Job You Want',
+    headline: 'Get a Smart CV Review in 3 Steps',
     subheadline:
       'Upload your CV, paste a job description, and get an ATS match report with editable AI rewrites you can apply before downloading a polished PDF.',
     trustLine: 'Free daily tools - No card required - Private CV analysis',
     proofPoints: ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export'],
+    steps: [
+      {
+        number: '1',
+        title: 'Upload your CV',
+        description: 'Choose your current CV or upload a file for a quick review before you apply.',
+      },
+      {
+        number: '2',
+        title: 'Get your ATS score',
+        description: 'See keyword gaps, match quality, formatting risks, and the strongest areas to improve.',
+      },
+      {
+        number: '3',
+        title: 'Improve your CV with confidence',
+        description: 'Apply editable AI rewrites, review the final version, and download a polished PDF.',
+      },
+    ],
     primaryBtnText: 'Optimize My CV Free',
     primaryBtnLink: '/cvoptimizer',
     secondaryBtnText: 'Check ATS Score',
@@ -584,6 +693,50 @@ const defaultHomepageConfig: HomepageConfig = {
         description: 'Browse thousands of jobs and apply directly from one place.',
         link: '/jobs',
         linkText: 'Browse Jobs',
+      },
+    ],
+  },
+  atsAnalysis: {
+    visible: true,
+    heading: 'How CVOPTIMIZER Reviews Your CV Against a Job Description',
+    buttonText: 'Try our CV checker',
+    buttonLink: '/ats-checker',
+    items: [
+      {
+        icon: 'Bot',
+        title: 'ATS match score',
+        description:
+          'See an estimated ATS score and overall match score based on your CV content and the job description you paste.',
+      },
+      {
+        icon: 'Gem',
+        title: 'Editable AI rewrites',
+        description:
+          'Generate grounded rewrite candidates, edit them inline, accept the strongest ones, and apply them to your final CV.',
+      },
+      {
+        icon: 'Puzzle',
+        title: 'Keyword gaps',
+        description:
+          'Compare your CV with the role requirements and identify missing skills, tools, frameworks, and job-specific terms.',
+      },
+      {
+        icon: 'CheckSquare',
+        title: 'Parsed CV review',
+        description:
+          'Review the parsed CV sections, parser confidence, and low-confidence areas before using the generated result.',
+      },
+      {
+        icon: 'ThumbsUp',
+        title: 'Evidence-based suggestions',
+        description:
+          'Get high-priority fixes and quick wins based on matched, partially matched, and missing job requirements.',
+      },
+      {
+        icon: 'PhoneCall',
+        title: 'Export-ready CV',
+        description:
+          'Preview the optimized CV, switch templates, and download a polished PDF when the result looks right.',
       },
     ],
   },
@@ -695,7 +848,7 @@ export default function AdminHomepage() {
   }
 
   const updateArrayItem = <
-    S extends 'stats' | 'features',
+    S extends 'stats' | 'features' | 'atsAnalysis',
     I extends HomepageConfig[S]['items'][number],
     F extends keyof I
   >(
@@ -725,6 +878,34 @@ export default function AdminHomepage() {
         hero: {
           ...prev.hero,
           proofPoints,
+        },
+      }
+    })
+  }
+
+  const updateHeroStep = (
+    index: number,
+    field: 'number' | 'title' | 'description',
+    value: string
+  ) => {
+    setConfig((prev) => {
+      const steps = [...(prev.hero.steps || [])]
+      const currentStep = steps[index] || {
+        number: String(index + 1),
+        title: '',
+        description: '',
+      }
+
+      steps[index] = {
+        ...currentStep,
+        [field]: value,
+      }
+
+      return {
+        ...prev,
+        hero: {
+          ...prev.hero,
+          steps,
         },
       }
     })
@@ -805,6 +986,47 @@ export default function AdminHomepage() {
                   onChange={(e) => updateHeroProofPoint(idx, e.target.value)}
                   placeholder={`Proof chip ${idx + 1}`}
                 />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold mb-2">Hero Steps</label>
+            <div className="space-y-3">
+              {Array.from({ length: 3 }, (_, idx) => config.hero.steps?.[idx] || {
+                number: String(idx + 1),
+                title: '',
+                description: '',
+              }).map((step, idx) => (
+                <div key={idx} className="grid grid-cols-1 gap-3 rounded-lg bg-secondary p-4 md:grid-cols-[88px_1fr]">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Number</label>
+                    <Input
+                      value={step.number}
+                      onChange={(e) => updateHeroStep(idx, 'number', e.target.value)}
+                      placeholder={`${idx + 1}`}
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Step Title</label>
+                      <Input
+                        value={step.title}
+                        onChange={(e) => updateHeroStep(idx, 'title', e.target.value)}
+                        placeholder={`Step ${idx + 1} title`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Step Description</label>
+                      <Textarea
+                        value={step.description}
+                        onChange={(e) => updateHeroStep(idx, 'description', e.target.value)}
+                        rows={2}
+                        placeholder={`Step ${idx + 1} description`}
+                      />
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
@@ -990,6 +1212,88 @@ export default function AdminHomepage() {
           disabled={saving === 'features'}
         >
           {saving === 'features' ? 'Saving...' : 'Save Features Section'}
+        </Button>
+      </Card>
+
+      {/* ATS ANALYSIS SECTION */}
+      <Card className="min-w-0 overflow-hidden p-4 sm:p-6">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-xl font-bold font-serif">ATS Analysis Section</h2>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={config.atsAnalysis.visible}
+              onChange={(e) => updateNestedField('atsAnalysis', 'visible', e.target.checked)}
+              className="rounded"
+            />
+            <span className="text-sm">Visible</span>
+          </label>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold mb-1">Heading</label>
+            <Input
+              value={config.atsAnalysis.heading}
+              onChange={(e) => updateNestedField('atsAnalysis', 'heading', e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold mb-1">Button Text</label>
+              <Input
+                value={config.atsAnalysis.buttonText}
+                onChange={(e) => updateNestedField('atsAnalysis', 'buttonText', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1">Button Link</label>
+              <Input
+                value={config.atsAnalysis.buttonLink}
+                onChange={(e) => updateNestedField('atsAnalysis', 'buttonLink', e.target.value)}
+              />
+            </div>
+          </div>
+
+          {config.atsAnalysis.items.map((item, idx) => (
+            <div key={idx} className="space-y-3 rounded-lg bg-secondary p-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-[180px_1fr]">
+                <div>
+                  <label className="block text-sm font-semibold mb-1">Icon</label>
+                  <Input
+                    value={item.icon}
+                    onChange={(e) => updateArrayItem('atsAnalysis', idx, 'icon', e.target.value)}
+                    placeholder="Bot, Gem, Puzzle, CheckSquare, ThumbsUp, PhoneCall"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-1">Title</label>
+                  <Input
+                    value={item.title}
+                    onChange={(e) => updateArrayItem('atsAnalysis', idx, 'title', e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-1">Description</label>
+                <Textarea
+                  value={item.description}
+                  onChange={(e) => updateArrayItem('atsAnalysis', idx, 'description', e.target.value)}
+                  rows={3}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <Button
+          className="mt-6"
+          onClick={() => saveSection('atsAnalysis')}
+          disabled={saving === 'atsAnalysis'}
+        >
+          {saving === 'atsAnalysis' ? 'Saving...' : 'Save ATS Analysis Section'}
         </Button>
       </Card>
 

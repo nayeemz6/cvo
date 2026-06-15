@@ -10,6 +10,11 @@ export interface HomepageConfig {
     subheadline: string
     trustLine?: string
     proofPoints?: string[]
+    steps?: Array<{
+      number: string
+      title: string
+      description: string
+    }>
     primaryBtnText: string
     primaryBtnLink: string
     secondaryBtnText: string
@@ -30,6 +35,17 @@ export interface HomepageConfig {
       description: string
       link: string
       linkText: string
+    }>
+  }
+  atsAnalysis: {
+    visible: boolean
+    heading: string
+    buttonText: string
+    buttonLink: string
+    items: Array<{
+      icon: string
+      title: string
+      description: string
     }>
   }
   howItWorks: {
@@ -172,8 +188,11 @@ export async function getHomepageContent(defaultConfig: HomepageConfig) {
     config.hero.badge = 'AI CV Optimizer'
   }
 
-  if (config.hero.headline === 'Land Your Dream Job with a Perfect CV') {
-    config.hero.headline = 'Optimize Your CV for the Job You Want'
+  if (
+    config.hero.headline === 'Land Your Dream Job with a Perfect CV' ||
+    config.hero.headline === 'Optimize Your CV for the Job You Want'
+  ) {
+    config.hero.headline = 'Get a Smart CV Review in 3 Steps'
   }
 
   if (
@@ -192,12 +211,77 @@ export async function getHomepageContent(defaultConfig: HomepageConfig) {
     config.hero.proofPoints = ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export']
   }
 
+  if (!Array.isArray(config.hero.steps) || config.hero.steps.length === 0) {
+    config.hero.steps = [
+      {
+        number: '1',
+        title: 'Upload your CV',
+        description: 'Choose your current CV or upload a file for a quick review before you apply.',
+      },
+      {
+        number: '2',
+        title: 'Get your ATS score',
+        description: 'See keyword gaps, match quality, formatting risks, and the strongest areas to improve.',
+      },
+      {
+        number: '3',
+        title: 'Improve your CV with confidence',
+        description: 'Apply editable AI rewrites, review the final version, and download a polished PDF.',
+      },
+    ]
+  }
+
   if (config.stats.items.some((item) => item.label === 'ATS Pass Rate')) {
     config.stats.items = [
       { value: 'ATS', label: 'Match Analysis' },
       { value: 'AI', label: 'Editable Rewrites' },
       { value: 'PDF', label: 'Export Ready' },
       { value: 'Free', label: 'Daily Tools' },
+    ]
+  }
+
+  if (
+    config.atsAnalysis.heading === 'How CVOPTIMIZER Analyses Your CV with ATS Checker' ||
+    config.atsAnalysis.items.some((item) => item.title === 'ATS compatibility')
+  ) {
+    config.atsAnalysis.heading = 'How CVOPTIMIZER Reviews Your CV Against a Job Description'
+    config.atsAnalysis.items = [
+      {
+        icon: 'Bot',
+        title: 'ATS match score',
+        description:
+          'See an estimated ATS score and overall match score based on your CV content and the job description you paste.',
+      },
+      {
+        icon: 'Gem',
+        title: 'Editable AI rewrites',
+        description:
+          'Generate grounded rewrite candidates, edit them inline, accept the strongest ones, and apply them to your final CV.',
+      },
+      {
+        icon: 'Puzzle',
+        title: 'Keyword gaps',
+        description:
+          'Compare your CV with the role requirements and identify missing skills, tools, frameworks, and job-specific terms.',
+      },
+      {
+        icon: 'CheckSquare',
+        title: 'Parsed CV review',
+        description:
+          'Review the parsed CV sections, parser confidence, and low-confidence areas before using the generated result.',
+      },
+      {
+        icon: 'ThumbsUp',
+        title: 'Evidence-based suggestions',
+        description:
+          'Get high-priority fixes and quick wins based on matched, partially matched, and missing job requirements.',
+      },
+      {
+        icon: 'PhoneCall',
+        title: 'Export-ready CV',
+        description:
+          'Preview the optimized CV, switch templates, and download a polished PDF when the result looks right.',
+      },
     ]
   }
 
@@ -385,6 +469,11 @@ function mergeHomepageConfig(base: HomepageConfig, incoming?: Partial<HomepageCo
       ...base.features,
       ...(incoming.features || {}),
       items: incoming.features?.items || base.features.items,
+    },
+    atsAnalysis: {
+      ...base.atsAnalysis,
+      ...(incoming.atsAnalysis || {}),
+      items: incoming.atsAnalysis?.items || base.atsAnalysis.items,
     },
     howItWorks: {
       ...base.howItWorks,

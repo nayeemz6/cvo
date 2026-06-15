@@ -5,6 +5,7 @@ import { AdSlot } from '@/components/ads/ad-slot'
 import { FooterDynamic } from '@/components/footer-dynamic'
 import { HeaderDynamic } from '@/components/header-dynamic'
 import { AppDownloadSection } from '@/components/homepage/app-download-section'
+import { AtsAnalysisSection } from '@/components/homepage/ats-analysis-section'
 import { CTABanner } from '@/components/homepage/cta-banner'
 import { FeaturesSection } from '@/components/homepage/features-section'
 import { HeroSection } from '@/components/homepage/hero-section'
@@ -56,11 +57,28 @@ export async function generateMetadata(): Promise<Metadata> {
 const defaultConfig: HomepageConfig = {
   hero: {
     badge: 'AI CV Optimizer',
-    headline: 'Optimize Your CV for the Job You Want',
+    headline: 'Get a Smart CV Review in 3 Steps',
     subheadline:
       'Upload your CV, paste a job description, and get an ATS match report with editable AI rewrites you can apply before downloading a polished PDF.',
     trustLine: 'Free daily tools - No card required - Private CV analysis',
     proofPoints: ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export'],
+    steps: [
+      {
+        number: '1',
+        title: 'Upload your CV',
+        description: 'Choose your current CV or upload a file for a quick review before you apply.',
+      },
+      {
+        number: '2',
+        title: 'Get your ATS score',
+        description: 'See keyword gaps, match quality, formatting risks, and the strongest areas to improve.',
+      },
+      {
+        number: '3',
+        title: 'Improve your CV with confidence',
+        description: 'Apply editable AI rewrites, review the final version, and download a polished PDF.',
+      },
+    ],
     primaryBtnText: 'Optimize My CV Free',
     primaryBtnLink: '/cvoptimizer',
     secondaryBtnText: 'Check ATS Score',
@@ -101,6 +119,50 @@ const defaultConfig: HomepageConfig = {
         description: 'Browse thousands of jobs and apply directly from one place.',
         link: '/jobs',
         linkText: 'Browse Jobs',
+      },
+    ],
+  },
+  atsAnalysis: {
+    visible: true,
+    heading: 'How CVOPTIMIZER Reviews Your CV Against a Job Description',
+    buttonText: 'Try our CV checker',
+    buttonLink: '/ats-checker',
+    items: [
+      {
+        icon: 'Bot',
+        title: 'ATS match score',
+        description:
+          'See an estimated ATS score and overall match score based on your CV content and the job description you paste.',
+      },
+      {
+        icon: 'Gem',
+        title: 'Editable AI rewrites',
+        description:
+          'Generate grounded rewrite candidates, edit them inline, accept the strongest ones, and apply them to your final CV.',
+      },
+      {
+        icon: 'Puzzle',
+        title: 'Keyword gaps',
+        description:
+          'Compare your CV with the role requirements and identify missing skills, tools, frameworks, and job-specific terms.',
+      },
+      {
+        icon: 'CheckSquare',
+        title: 'Parsed CV review',
+        description:
+          'Review the parsed CV sections, parser confidence, and low-confidence areas before using the generated result.',
+      },
+      {
+        icon: 'ThumbsUp',
+        title: 'Evidence-based suggestions',
+        description:
+          'Get high-priority fixes and quick wins based on matched, partially matched, and missing job requirements.',
+      },
+      {
+        icon: 'PhoneCall',
+        title: 'Export-ready CV',
+        description:
+          'Preview the optimized CV, switch templates, and download a polished PDF when the result looks right.',
       },
     ],
   },
@@ -225,6 +287,7 @@ export default async function Home() {
         {config.hero.visible && <HeroSection data={config.hero} />}
         <AdSlot slotName="homepage-hero-bottom" />
 
+        {config.atsAnalysis.visible && <AtsAnalysisSection data={config.atsAnalysis} />}
         {config.stats.visible && <StatsBar data={config.stats} />}
         {config.features.visible && <FeaturesSection data={config.features} />}
 
