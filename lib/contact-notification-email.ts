@@ -1,5 +1,8 @@
 import nodemailer from 'nodemailer'
 
+import { DEFAULT_CONTACT_SMTP_SETTINGS } from '@/lib/contact-smtp-shared'
+import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
+
 type ContactSubmissionEmailInput = {
   name: string
   email: string
@@ -73,6 +76,54 @@ function getContactEmailConfig(): ContactEmailConfig | null {
   return config
 }
 
+async function getStoredContactEmailConfig(): Promise<ContactEmailConfig | null> {
+  try {
+    const snapshot = await getFirebaseAdminDb().collection('site_config').doc('contact_smtp').get()
+
+    if (!snapshot.exists) {
+      return null
+    }
+
+    const data = snapshot.data()
+
+    if (!data?.enabled || !data.password) {
+      return null
+    }
+
+    return {
+      host: typeof data.host === 'string' && data.host.trim() ? data.host.trim() : DEFAULT_CONTACT_SMTP_SETTINGS.host,
+      port:
+        typeof data.port === 'number' && Number.isInteger(data.port) && data.port > 0 && data.port <= 65535
+          ? data.port
+          : DEFAULT_CONTACT_SMTP_SETTINGS.port,
+      user:
+        typeof data.username === 'string' && data.username.trim()
+          ? data.username.trim()
+          : DEFAULT_CONTACT_SMTP_SETTINGS.username,
+      pass: typeof data.password === 'string' ? data.password : '',
+      encryption:
+        data.encryption === 'ssl' || data.encryption === 'tls' || data.encryption === 'none'
+          ? data.encryption
+          : DEFAULT_CONTACT_SMTP_SETTINGS.encryption,
+      fromEmail:
+        typeof data.fromEmail === 'string' && data.fromEmail.trim()
+          ? data.fromEmail.trim()
+          : DEFAULT_CONTACT_SMTP_SETTINGS.fromEmail,
+      fromName:
+        typeof data.fromName === 'string' && data.fromName.trim()
+          ? data.fromName.trim()
+          : DEFAULT_CONTACT_SMTP_SETTINGS.fromName,
+      to:
+        typeof data.notificationEmail === 'string' && data.notificationEmail.trim()
+          ? data.notificationEmail.trim()
+          : DEFAULT_CONTACT_SMTP_SETTINGS.notificationEmail,
+    }
+  } catch (error) {
+    console.error('Error loading stored contact SMTP settings:', error)
+    return null
+  }
+}
+
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, '&amp;')
@@ -83,7 +134,7 @@ function escapeHtml(value: string) {
 }
 
 export async function sendContactNotificationEmail(input: ContactSubmissionEmailInput) {
-  const config = getContactEmailConfig()
+  const config = (await getStoredContactEmailConfig()) || getContactEmailConfig()
 
   if (!config) {
     return {
