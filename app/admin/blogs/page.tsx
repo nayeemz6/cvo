@@ -110,8 +110,8 @@ export default function BlogsManagementPage() {
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                         blog.status === 'draft'
-                          ? 'bg-amber-100 text-amber-900'
-                          : 'bg-green-100 text-green-800'
+                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+                          : 'bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-200'
                       }`}
                     >
                       {blog.status === 'draft' ? 'Draft' : 'Published'}

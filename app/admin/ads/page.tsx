@@ -532,7 +532,7 @@ export default function AdsManagerPage() {
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Ad Preview</label>
-                  <div className="flex items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 text-xs text-gray-500">
+                  <div className="flex items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 text-xs text-gray-500 dark:border-border dark:bg-muted/30 dark:text-muted-foreground">
                     <div className="text-center">
                       <div
                         style={{
@@ -545,18 +545,18 @@ export default function AdsManagerPage() {
                       >
                         Advertisement
                       </div>
-                      <p className="mt-2 text-xs text-gray-400">300 x 250 pixels</p>
+                      <p className="mt-2 text-xs text-gray-400 dark:text-muted-foreground">300 x 250 pixels</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-2 rounded-lg bg-blue-50 p-4 text-sm text-blue-900">
+                <div className="space-y-2 rounded-lg bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-950/30 dark:text-blue-100">
                   <div>Appears on: <strong>{editingSlot.page}</strong></div>
                   <div>Size: <strong>{formData.size} - {SIZE_MAP[formData.size || '']}</strong></div>
                   <div>Position ID: <strong className="font-mono text-xs">{editingSlot.positionId}</strong></div>
-                  <div className="border-t border-blue-200 pt-2">
+                  <div className="border-t border-blue-200 pt-2 dark:border-blue-900/60">
                     Place in layout:{' '}
-                    <code className="rounded bg-white px-2 py-1 font-mono text-xs">
+                    <code className="rounded bg-white px-2 py-1 font-mono text-xs dark:bg-background">
                       {`<AdSlot slotName="${editingSlot.positionId}" />`}
                     </code>
                   </div>

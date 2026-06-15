@@ -348,17 +348,17 @@ export default function JobsManagementPage() {
           <p className="text-sm text-muted-foreground">Total Jobs</p>
           <p className="mt-2 text-3xl font-bold text-foreground">{stats.total}</p>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5">
-          <p className="text-sm text-emerald-700">Published</p>
-          <p className="mt-2 text-3xl font-bold text-emerald-900">{stats.published}</p>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+          <p className="text-sm text-emerald-700 dark:text-emerald-300">Published</p>
+          <p className="mt-2 text-3xl font-bold text-emerald-900 dark:text-emerald-100">{stats.published}</p>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5">
-          <p className="text-sm text-amber-700">Draft</p>
-          <p className="mt-2 text-3xl font-bold text-amber-900">{stats.draft}</p>
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900/50 dark:bg-amber-950/30">
+          <p className="text-sm text-amber-700 dark:text-amber-300">Draft</p>
+          <p className="mt-2 text-3xl font-bold text-amber-900 dark:text-amber-100">{stats.draft}</p>
         </div>
-        <div className="rounded-xl border border-slate-300 bg-slate-100/80 p-5">
-          <p className="text-sm text-slate-700">Archived</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{stats.archived}</p>
+        <div className="rounded-xl border border-slate-300 bg-slate-100/80 p-5 dark:border-slate-800 dark:bg-slate-950/30">
+          <p className="text-sm text-slate-700 dark:text-slate-300">Archived</p>
+          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-slate-100">{stats.archived}</p>
         </div>
       </div>
 

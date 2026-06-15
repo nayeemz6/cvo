@@ -351,28 +351,28 @@ export default function AdminMobileAppPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Card className="border-border/80 bg-[radial-gradient(circle_at_top_left,rgba(15,122,58,0.12),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,248,0.94))] p-4">
+          <Card className="border-border/80 bg-card p-4">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Active items
             </p>
             <p className="mt-1 text-2xl font-bold text-foreground">{activeCount}</p>
             <p className="mt-2 text-xs text-muted-foreground">Items currently visible in the catalog.</p>
           </Card>
-          <Card className="border-border/80 bg-[radial-gradient(circle_at_top_left,rgba(15,122,58,0.10),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,248,0.94))] p-4">
+          <Card className="border-border/80 bg-card p-4">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Point packs
             </p>
             <p className="mt-1 text-2xl font-bold text-foreground">{pointPackCount}</p>
             <p className="mt-2 text-xs text-muted-foreground">Google Play products mapped to point balances.</p>
           </Card>
-          <Card className="border-border/80 bg-[radial-gradient(circle_at_top_left,rgba(24,119,242,0.10),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,248,0.94))] p-4">
+          <Card className="border-border/80 bg-card p-4">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Templates
             </p>
             <p className="mt-1 text-2xl font-bold text-foreground">{templateCount}</p>
             <p className="mt-2 text-xs text-muted-foreground">Premium template unlocks controlled by points.</p>
           </Card>
-          <Card className="border-border/80 bg-[radial-gradient(circle_at_top_left,rgba(214,40,40,0.10),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,248,0.94))] p-4">
+          <Card className="border-border/80 bg-card p-4">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Rewarded ads
             </p>

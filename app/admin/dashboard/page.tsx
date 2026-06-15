@@ -373,7 +373,7 @@ export default function AdminDashboard() {
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Link href="/admin/tools" className="block rounded-xl transition-transform hover:-translate-y-0.5">
-          <Card className="border-border/80 bg-[radial-gradient(circle_at_top_left,rgba(15,122,58,0.10),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,248,0.94))] p-4 hover:border-primary/40 hover:shadow-md">
+          <Card className="border-border/80 bg-card p-4 hover:border-primary/40 hover:shadow-md">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Tools</p>
@@ -390,7 +390,7 @@ export default function AdminDashboard() {
         </Link>
 
         <Link href="/admin/mobile-app" className="block rounded-xl transition-transform hover:-translate-y-0.5">
-          <Card className="border-border/80 bg-[radial-gradient(circle_at_top_left,rgba(15,122,58,0.10),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,248,0.94))] p-4 hover:border-primary/40 hover:shadow-md">
+          <Card className="border-border/80 bg-card p-4 hover:border-primary/40 hover:shadow-md">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Shop</p>
@@ -408,7 +408,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Card className="border-border/80 bg-[radial-gradient(circle_at_top_left,rgba(15,122,58,0.12),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,248,0.94))] p-3.5 sm:p-4">
+        <Card className="border-border/80 bg-card p-3.5 sm:p-4">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <h2 className="font-serif text-lg font-bold text-foreground">Visitor Analytics</h2>
@@ -431,7 +431,7 @@ export default function AdminDashboard() {
           ) : (
             <>
               <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-3">
-                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3">
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Users className="h-4 w-4 text-emerald-700" />
                     Visitors
@@ -440,7 +440,7 @@ export default function AdminDashboard() {
                     {visitorAnalytics.summary?.activeUsers ?? 0}
                   </p>
                 </div>
-                <div className="rounded-xl border border-rose-200/80 bg-rose-50/70 p-3">
+                <div className="rounded-xl border border-rose-200/80 bg-rose-50/70 p-3 dark:border-rose-900/50 dark:bg-rose-950/30">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Eye className="h-4 w-4 text-rose-700" />
                     Pageviews
@@ -449,7 +449,7 @@ export default function AdminDashboard() {
                     {visitorAnalytics.summary?.pageViews ?? 0}
                   </p>
                 </div>
-                <div className="rounded-xl border border-stone-200/80 bg-stone-50/80 p-3">
+                <div className="rounded-xl border border-stone-200/80 bg-stone-50/80 p-3 dark:border-stone-800 dark:bg-stone-950/30">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <TimerReset className="h-4 w-4 text-stone-700" />
                     Sessions
@@ -488,7 +488,7 @@ export default function AdminDashboard() {
           )}
         </Card>
 
-        <Card className="border-border/80 bg-[radial-gradient(circle_at_top_right,rgba(214,40,40,0.10),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(250,248,248,0.94))] p-3.5 sm:p-4">
+        <Card className="border-border/80 bg-card p-3.5 sm:p-4">
           <h2 className="font-serif text-lg font-bold text-foreground">Recent Activity</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             New items created in the last 30 days.
@@ -507,7 +507,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Card className="border-border/80 bg-[radial-gradient(circle_at_top_left,rgba(214,40,40,0.08),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,249,249,0.94))] p-3.5 sm:p-4">
+        <Card className="border-border/80 bg-card p-3.5 sm:p-4">
           <h2 className="font-serif text-lg font-bold text-foreground">Top Pages</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Most viewed pages from Google Analytics in the last 28 days.
@@ -538,7 +538,7 @@ export default function AdminDashboard() {
           )}
         </Card>
 
-        <Card className="border-border/80 bg-[radial-gradient(circle_at_top_right,rgba(24,119,242,0.08),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,249,249,0.94))] p-3.5 sm:p-4">
+        <Card className="border-border/80 bg-card p-3.5 sm:p-4">
           <h2 className="font-serif text-lg font-bold text-foreground">Traffic Sources</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Visitor sessions by key referral source over the last 28 days.
