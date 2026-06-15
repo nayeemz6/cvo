@@ -26,6 +26,7 @@ import {
 import Link from 'next/link'
 
 import { auth, db } from '@/lib/firebase'
+import { isProtectedAdminAccount } from '@/lib/admin-access'
 import { Card } from '@/components/ui/card'
 import {
   ChartContainer,
@@ -173,7 +174,9 @@ export default function AdminDashboard() {
           getDocs(collection(db, 'ads_config')),
         ])
 
-        const users = usersSnap.docs.map((doc) => doc.data() as Record<string, unknown>)
+        const users = usersSnap.docs
+          .map((doc) => doc.data() as Record<string, unknown>)
+          .filter((user) => !isProtectedAdminAccount(typeof user.email === 'string' ? user.email : null))
         const jobs = jobsSnap.docs.map((doc) => doc.data() as Record<string, unknown>)
         const blogs = blogsSnap.docs.map((doc) => doc.data() as Record<string, unknown>)
         const ads = adsSnap.docs.map((doc) => doc.data() as Record<string, unknown>)
