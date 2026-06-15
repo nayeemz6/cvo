@@ -12,6 +12,7 @@ export const API_BASE_URL =
 const LOCAL_API_PREFIXES = [
   '/api/admin/analytics',
   '/api/admin/contact-smtp',
+  '/api/admin/contact-submissions/',
   '/api/admin/uploads/',
   '/api/admin/users',
 ]

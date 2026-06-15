@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Mail } from 'lucide-react';
+import { Loader2, Mail, Send } from 'lucide-react';
 import {
   collection,
   deleteDoc,
@@ -13,8 +13,13 @@ import {
 } from 'firebase/firestore';
 
 import { ContactPageForm } from '@/components/contact-page-form';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { apiRequest } from '@/lib/api-client';
+import { getErrorMessage } from '@/lib/api-utils';
 import { db } from '@/lib/firebase';
 import type { ContactPageInput } from '@/lib/schemas';
+import { toast } from 'sonner';
 
 type Submission = {
   id: string;
@@ -23,6 +28,13 @@ type Submission = {
   subject: string;
   message: string;
   createdAt?: any;
+  status?: string;
+  replies?: Array<{
+    message: string;
+    sentAt: string;
+    sentBy?: string | null;
+    sentTo: string;
+  }>;
 };
 
 const defaultContactContent: ContactPageInput = {
@@ -45,6 +57,9 @@ export default function AdminContactPage() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyOpen, setReplyOpen] = useState<Record<string, boolean>>({});
+  const [replyLoading, setReplyLoading] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchContactData = async () => {
@@ -91,6 +106,46 @@ export default function AdminContactPage() {
       console.error('Error deleting submission:', error);
     } finally {
       setDeleteLoading(null);
+    }
+  };
+
+  const handleReply = async (submission: Submission) => {
+    const message = replyDrafts[submission.id]?.trim();
+
+    if (!message) {
+      toast.error('Write a reply message first.');
+      return;
+    }
+
+    setReplyLoading(submission.id);
+
+    try {
+      const result = await apiRequest<{ reply?: NonNullable<Submission['replies']>[number] }>(
+        `/api/admin/contact-submissions/${submission.id}/reply`,
+        {
+          method: 'POST',
+          body: { message },
+        }
+      );
+
+      setSubmissions((current) =>
+        current.map((item) =>
+          item.id === submission.id
+            ? {
+                ...item,
+                status: 'replied',
+                replies: [...(item.replies || []), ...(result.reply ? [result.reply] : [])],
+              }
+            : item
+        )
+      );
+      setReplyDrafts((current) => ({ ...current, [submission.id]: '' }));
+      setReplyOpen((current) => ({ ...current, [submission.id]: false }));
+      toast.success(`Reply sent to ${submission.email}.`);
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Reply could not be sent.');
+    } finally {
+      setReplyLoading(null);
     }
   };
 
@@ -144,12 +199,18 @@ export default function AdminContactPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    <a
-                      href={`mailto:${submission.email}?subject=${encodeURIComponent(`Re: ${submission.subject}`)}`}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReplyOpen((current) => ({
+                          ...current,
+                          [submission.id]: !current[submission.id],
+                        }))
+                      }
                       className="rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-all hover:bg-opacity-80"
                     >
-                      Reply by Email
-                    </a>
+                      {submission.status === 'replied' ? 'Reply Again' : 'Reply'}
+                    </button>
                     <button
                       onClick={() => handleDelete(submission.id)}
                       disabled={deleteLoading === submission.id}
@@ -159,6 +220,69 @@ export default function AdminContactPage() {
                     </button>
                   </div>
                 </div>
+
+                {submission.replies?.length ? (
+                  <div className="mt-4 rounded-xl border border-primary/15 bg-primary/5 p-4 text-sm">
+                    <p className="mb-2 font-semibold text-foreground">Reply history</p>
+                    <div className="space-y-3">
+                      {submission.replies.map((reply, index) => (
+                        <div key={`${submission.id}-reply-${index}`} className="space-y-1">
+                          <p className="text-xs text-muted-foreground">
+                            Sent to {reply.sentTo}
+                            {reply.sentAt ? ` on ${new Date(reply.sentAt).toLocaleString()}` : ''}
+                          </p>
+                          <p className="whitespace-pre-wrap text-foreground">{reply.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {replyOpen[submission.id] ? (
+                  <div className="mt-4 space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+                    <div>
+                      <p className="font-medium text-foreground">Reply to {submission.name}</p>
+                      <p className="text-sm text-muted-foreground">{submission.email}</p>
+                    </div>
+                    <Textarea
+                      value={replyDrafts[submission.id] || ''}
+                      onChange={(event) =>
+                        setReplyDrafts((current) => ({
+                          ...current,
+                          [submission.id]: event.target.value,
+                        }))
+                      }
+                      placeholder="Write your reply..."
+                      className="min-h-32 bg-background"
+                    />
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          setReplyOpen((current) => ({
+                            ...current,
+                            [submission.id]: false,
+                          }))
+                        }
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => void handleReply(submission)}
+                        disabled={replyLoading === submission.id}
+                      >
+                        {replyLoading === submission.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                        Send Reply
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>

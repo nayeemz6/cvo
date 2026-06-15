@@ -10,6 +10,14 @@ type ContactSubmissionEmailInput = {
   message: string
 }
 
+type ContactReplyEmailInput = {
+  to: string
+  recipientName: string
+  originalSubject: string
+  replyMessage: string
+  originalMessage: string
+}
+
 type ContactEmailConfig = {
   host: string
   port: number
@@ -143,16 +151,7 @@ export async function sendContactNotificationEmail(input: ContactSubmissionEmail
     }
   }
 
-  const transporter = nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.encryption === 'ssl',
-    requireTLS: config.encryption === 'tls',
-    auth: {
-      user: config.user,
-      pass: config.pass,
-    },
-  })
+  const transporter = createContactTransport(config)
 
   const text = [
     'New CVOPTIMIZER contact message',
@@ -167,7 +166,7 @@ export async function sendContactNotificationEmail(input: ContactSubmissionEmail
   const htmlMessage = escapeHtml(input.message).replace(/\n/g, '<br />')
 
   await transporter.sendMail({
-    from: `"${config.fromName.replace(/"/g, "'")}" <${config.fromEmail}>`,
+    from: formatSender(config),
     to: config.to,
     replyTo: input.email,
     subject: `[CVOPTIMIZER Contact] ${input.subject}`,
@@ -187,5 +186,70 @@ export async function sendContactNotificationEmail(input: ContactSubmissionEmail
   return {
     status: 'sent' as const,
     recipient: config.to,
+  }
+}
+
+function createContactTransport(config: ContactEmailConfig) {
+  return nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.encryption === 'ssl',
+    requireTLS: config.encryption === 'tls',
+    auth: {
+      user: config.user,
+      pass: config.pass,
+    },
+  })
+}
+
+function formatSender(config: ContactEmailConfig) {
+  return `"${config.fromName.replace(/"/g, "'")}" <${config.fromEmail}>`
+}
+
+export async function sendContactReplyEmail(input: ContactReplyEmailInput) {
+  const config = (await getStoredContactEmailConfig()) || getContactEmailConfig()
+
+  if (!config) {
+    return {
+      status: 'skipped' as const,
+      reason: 'Contact SMTP is not configured.',
+    }
+  }
+
+  const transporter = createContactTransport(config)
+  const replyText = [
+    `Hi ${input.recipientName || 'there'},`,
+    '',
+    input.replyMessage,
+    '',
+    '---',
+    'Original message:',
+    input.originalMessage,
+  ].join('\n')
+  const htmlReply = escapeHtml(input.replyMessage).replace(/\n/g, '<br />')
+  const htmlOriginal = escapeHtml(input.originalMessage).replace(/\n/g, '<br />')
+
+  await transporter.sendMail({
+    from: formatSender(config),
+    to: input.to,
+    replyTo: config.fromEmail,
+    subject: `Re: ${input.originalSubject}`,
+    text: replyText,
+    html: `
+      <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+        <p>Hi ${escapeHtml(input.recipientName || 'there')},</p>
+        <p>${htmlReply}</p>
+        <hr style="border: 0; border-top: 1px solid #d1d5db; margin: 24px 0;" />
+        <p style="font-size: 13px; color: #6b7280; margin-bottom: 8px;">Original message:</p>
+        <blockquote style="border-left: 4px solid #d1d5db; margin: 0; padding-left: 14px; color: #374151;">
+          ${htmlOriginal}
+        </blockquote>
+      </div>
+    `,
+  })
+
+  return {
+    status: 'sent' as const,
+    recipient: input.to,
   }
 }
