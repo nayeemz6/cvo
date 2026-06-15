@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { addDoc, collection, doc, getDoc } from 'firebase/firestore'
+import { doc, getDoc } from 'firebase/firestore'
 import { HeaderDynamic } from '@/components/header-dynamic'
 import { FooterDynamic } from '@/components/footer-dynamic'
 import { SiteFAQSection } from '@/components/site-faq-section'
@@ -71,10 +71,18 @@ export function ContactPageClient() {
     setSubmitError('')
 
     try {
-      await addDoc(collection(db, 'contact_submissions'), {
-        ...formData,
-        createdAt: new Date(),
+      const response = await fetch('/api/contact/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
       })
+      const result = await response.json().catch(() => null) as { error?: string; success?: boolean } | null
+
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.error || 'Failed to send your message')
+      }
 
       setSubmitMessage("Thanks for reaching out. We've received your message.")
       setFormData({
