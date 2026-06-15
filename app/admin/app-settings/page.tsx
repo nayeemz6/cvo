@@ -1,7 +1,6 @@
 'use client'
 
 import { AboutLinksSection } from '@/components/admin/app-settings/about-links-section'
-import { EmailDeliverySection } from '@/components/admin/app-settings/email-delivery-section'
 import { FeaturePricingSection } from '@/components/admin/app-settings/feature-pricing-section'
 
 export default function AdminAppSettingsPage() {
@@ -17,7 +16,6 @@ export default function AdminAppSettingsPage() {
       <div className="space-y-6">
         <FeaturePricingSection />
         <AboutLinksSection />
-        <EmailDeliverySection />
       </div>
     </div>
   )

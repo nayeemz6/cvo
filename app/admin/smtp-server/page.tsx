@@ -1,3 +1,4 @@
+import { EmailDeliverySection } from '@/components/admin/app-settings/email-delivery-section'
 import { SmtpServerSettings } from '@/components/admin/smtp-server-settings'
 
 export default function AdminSmtpServerPage() {
@@ -10,7 +11,10 @@ export default function AdminSmtpServerPage() {
         </p>
       </div>
 
-      <SmtpServerSettings />
+      <div className="space-y-6">
+        <EmailDeliverySection />
+        <SmtpServerSettings />
+      </div>
     </div>
   )
 }
