@@ -26,6 +26,8 @@ interface HomepageHeroConfig {
   badge: string
   headline: string
   subheadline: string
+  trustLine?: string
+  proofPoints?: string[]
   primaryBtnText: string
   primaryBtnLink: string
   secondaryBtnText: string
@@ -135,6 +137,46 @@ function mergeHomepageConfig(base: HomepageConfig, incoming?: Partial<HomepageCo
       items: incoming.testimonials?.items || base.testimonials.items,
     },
   }
+}
+
+function normalizeHomepageConfig(config: HomepageConfig): HomepageConfig {
+  const hero = { ...config.hero }
+
+  if (hero.badge === 'AI-Powered CV Optimization' || hero.badge === 'CVOPTIMIZER') {
+    hero.badge = 'AI CV Optimizer'
+  }
+
+  if (hero.headline === 'Land Your Dream Job with a Perfect CV') {
+    hero.headline = 'Optimize Your CV for the Job You Want'
+  }
+
+  if (
+    hero.subheadline?.includes('Optimize your CV with AI') ||
+    hero.subheadline?.includes('Build a stronger CV, improve your ATS compatibility')
+  ) {
+    hero.subheadline =
+      'Upload your CV, paste a job description, and get an ATS match report with editable AI rewrites you can apply before downloading a polished PDF.'
+  }
+
+  if (!hero.trustLine) {
+    hero.trustLine = 'Free daily tools - No card required - Private CV analysis'
+  }
+
+  if (!Array.isArray(hero.proofPoints) || hero.proofPoints.length === 0) {
+    hero.proofPoints = ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export']
+  }
+
+  const stats = { ...config.stats }
+  if (stats.items.some((item) => item.label === 'ATS Pass Rate')) {
+    stats.items = [
+      { value: 'ATS', label: 'Match Analysis' },
+      { value: 'AI', label: 'Editable Rewrites' },
+      { value: 'PDF', label: 'Export Ready' },
+      { value: 'Free', label: 'Daily Tools' },
+    ]
+  }
+
+  return { ...config, hero, stats }
 }
 
 function TestimonialsManager({ config, setConfig, saveSection, saving }: TestimonialsManagerProps) {
@@ -496,10 +538,13 @@ function TestimonialsManager({ config, setConfig, saveSection, saving }: Testimo
 
 const defaultHomepageConfig: HomepageConfig = {
   hero: {
-    badge: 'AI-Powered CV Optimization',
-    headline: 'Land Your Dream Job with a Perfect CV',
-    subheadline: 'Optimize your CV with AI, beat ATS systems, and get more interviews.',
-    primaryBtnText: 'Optimize My CV',
+    badge: 'AI CV Optimizer',
+    headline: 'Optimize Your CV for the Job You Want',
+    subheadline:
+      'Upload your CV, paste a job description, and get an ATS match report with editable AI rewrites you can apply before downloading a polished PDF.',
+    trustLine: 'Free daily tools - No card required - Private CV analysis',
+    proofPoints: ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export'],
+    primaryBtnText: 'Optimize My CV Free',
     primaryBtnLink: '/cvoptimizer',
     secondaryBtnText: 'Check ATS Score',
     secondaryBtnLink: '/ats-checker',
@@ -508,10 +553,10 @@ const defaultHomepageConfig: HomepageConfig = {
   stats: {
     visible: true,
     items: [
-      { value: '10,000+', label: 'CVs Optimized' },
-      { value: '95%', label: 'ATS Pass Rate' },
-      { value: '50,000+', label: 'Jobs Available' },
-      { value: '4.9+', label: 'Average Rating' },
+      { value: 'ATS', label: 'Match Analysis' },
+      { value: 'AI', label: 'Editable Rewrites' },
+      { value: 'PDF', label: 'Export Ready' },
+      { value: 'Free', label: 'Daily Tools' },
     ],
   },
   features: {
@@ -594,7 +639,7 @@ export default function AdminHomepage() {
       try {
         const docSnap = await getDoc(doc(db, 'site_config', 'homepage'))
         if (docSnap.exists()) {
-          setConfig((prev) => mergeHomepageConfig(prev, docSnap.data() as Partial<HomepageConfig>))
+          setConfig((prev) => normalizeHomepageConfig(mergeHomepageConfig(prev, docSnap.data() as Partial<HomepageConfig>)))
         }
       } catch (error) {
         console.error('Error fetching homepage config:', error)
@@ -670,6 +715,21 @@ export default function AdminHomepage() {
     }))
   }
 
+  const updateHeroProofPoint = (index: number, value: string) => {
+    setConfig((prev) => {
+      const proofPoints = [...(prev.hero.proofPoints || [])]
+      proofPoints[index] = value
+
+      return {
+        ...prev,
+        hero: {
+          ...prev.hero,
+          proofPoints,
+        },
+      }
+    })
+  }
+
   if (loading) {
     return <div className="mx-auto max-w-5xl p-4 sm:p-8">Loading...</div>
   }
@@ -724,6 +784,29 @@ export default function AdminHomepage() {
               placeholder="Secondary headline"
               className="w-full px-3 py-2 border border-border rounded-lg"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold mb-1">Trust Line</label>
+            <Input
+              value={config.hero.trustLine || ''}
+              onChange={(e) => updateNestedField('hero', 'trustLine', e.target.value)}
+              placeholder="e.g., Free daily tools - No card required - Private CV analysis"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold mb-2">Proof Chips</label>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {Array.from({ length: 4 }, (_, idx) => config.hero.proofPoints?.[idx] || '').map((point, idx) => (
+                <Input
+                  key={idx}
+                  value={point}
+                  onChange={(e) => updateHeroProofPoint(idx, e.target.value)}
+                  placeholder={`Proof chip ${idx + 1}`}
+                />
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

@@ -55,11 +55,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const defaultConfig: HomepageConfig = {
   hero: {
-    badge: 'CVOPTIMIZER',
-    headline: 'Land Your Dream Job with a Perfect CV',
+    badge: 'AI CV Optimizer',
+    headline: 'Optimize Your CV for the Job You Want',
     subheadline:
-      'Build a stronger CV, improve your ATS compatibility, and apply with more confidence. Join thousands of job seekers who have sharpened their applications with CVOPTIMIZER.',
-    primaryBtnText: 'Optimize My CV',
+      'Upload your CV, paste a job description, and get an ATS match report with editable AI rewrites you can apply before downloading a polished PDF.',
+    trustLine: 'Free daily tools - No card required - Private CV analysis',
+    proofPoints: ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export'],
+    primaryBtnText: 'Optimize My CV Free',
     primaryBtnLink: '/cvoptimizer',
     secondaryBtnText: 'Check ATS Score',
     secondaryBtnLink: '/ats-checker',
@@ -68,10 +70,10 @@ const defaultConfig: HomepageConfig = {
   stats: {
     visible: true,
     items: [
-      { value: '10,000+', label: 'CVs Optimized' },
-      { value: '95%', label: 'ATS Pass Rate' },
-      { value: '50,000+', label: 'Jobs Available' },
-      { value: '4.9+', label: 'Average Rating' },
+      { value: 'ATS', label: 'Match Analysis' },
+      { value: 'AI', label: 'Editable Rewrites' },
+      { value: 'PDF', label: 'Export Ready' },
+      { value: 'Free', label: 'Daily Tools' },
     ],
   },
   features: {

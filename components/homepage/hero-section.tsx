@@ -5,6 +5,8 @@ interface HeroData {
   badge: string
   headline: string
   subheadline: string
+  trustLine?: string
+  proofPoints?: string[]
   primaryBtnText: string
   primaryBtnLink: string
   secondaryBtnText: string
@@ -12,6 +14,11 @@ interface HeroData {
 }
 
 export function HeroSection({ data }: { data: HeroData }) {
+  const proofPoints =
+    Array.isArray(data.proofPoints) && data.proofPoints.length > 0
+      ? data.proofPoints.filter(Boolean)
+      : ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export']
+
   return (
     <section className="px-4 py-14 sm:px-6 md:py-20 lg:px-8">
       <div className="mx-auto max-w-4xl border-y border-border/70 py-12 md:py-16">
@@ -41,12 +48,16 @@ export function HeroSection({ data }: { data: HeroData }) {
             </Link>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-            <span className="border-b border-border/70 pb-1">Tailored CV guidance</span>
-            <span className="hidden text-border sm:block">/</span>
-            <span className="border-b border-border/70 pb-1">ATS-friendly formatting</span>
-            <span className="hidden text-border sm:block">/</span>
-            <span className="border-b border-border/70 pb-1">Faster job applications</span>
+          {data.trustLine ? (
+            <p className="mt-4 text-sm font-medium text-muted-foreground">{data.trustLine}</p>
+          ) : null}
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
+            {proofPoints.map((point) => (
+              <span key={point} className="border border-border/70 px-3 py-1">
+                {point}
+              </span>
+            ))}
           </div>
         </div>
       </div>

@@ -8,6 +8,8 @@ export interface HomepageConfig {
     badge: string
     headline: string
     subheadline: string
+    trustLine?: string
+    proofPoints?: string[]
     primaryBtnText: string
     primaryBtnLink: string
     secondaryBtnText: string
@@ -166,13 +168,37 @@ export async function getHomepageContent(defaultConfig: HomepageConfig) {
     console.error('Error fetching homepage config:', error)
   }
 
-  if (config.hero.badge === 'AI-Powered CV Optimization') {
-    config.hero.badge = 'CVOPTIMIZER'
+  if (config.hero.badge === 'AI-Powered CV Optimization' || config.hero.badge === 'CVOPTIMIZER') {
+    config.hero.badge = 'AI CV Optimizer'
   }
 
-  if (config.hero.subheadline?.includes('Optimize your CV with AI')) {
+  if (config.hero.headline === 'Land Your Dream Job with a Perfect CV') {
+    config.hero.headline = 'Optimize Your CV for the Job You Want'
+  }
+
+  if (
+    config.hero.subheadline?.includes('Optimize your CV with AI') ||
+    config.hero.subheadline?.includes('Build a stronger CV, improve your ATS compatibility')
+  ) {
     config.hero.subheadline =
-      'Build a stronger CV, improve your ATS compatibility, and apply with more confidence. Join thousands of job seekers who have sharpened their applications with CVOPTIMIZER.'
+      'Upload your CV, paste a job description, and get an ATS match report with editable AI rewrites you can apply before downloading a polished PDF.'
+  }
+
+  if (!config.hero.trustLine) {
+    config.hero.trustLine = 'Free daily tools - No card required - Private CV analysis'
+  }
+
+  if (!Array.isArray(config.hero.proofPoints) || config.hero.proofPoints.length === 0) {
+    config.hero.proofPoints = ['ATS match score', 'Keyword gaps', 'Editable AI rewrites', 'PDF export']
+  }
+
+  if (config.stats.items.some((item) => item.label === 'ATS Pass Rate')) {
+    config.stats.items = [
+      { value: 'ATS', label: 'Match Analysis' },
+      { value: 'AI', label: 'Editable Rewrites' },
+      { value: 'PDF', label: 'Export Ready' },
+      { value: 'Free', label: 'Daily Tools' },
+    ]
   }
 
   try {
