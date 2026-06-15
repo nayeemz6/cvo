@@ -1,10 +1,8 @@
-'use client'
-
-import dynamic from 'next/dynamic'
-import { useMemo } from 'react'
+import type { ComponentPropsWithoutRef } from 'react'
+import ReactMarkdown, { type Components } from 'react-markdown'
+import rehypeRaw from 'rehype-raw'
+import remarkGfm from 'remark-gfm'
 import { AdSlot } from '@/components/ads/ad-slot'
-
-const MarkdownPreview = dynamic(() => import('@uiw/react-markdown-preview'), { ssr: false })
 
 interface BlogArticleContentProps {
   excerptLabel?: string
@@ -121,40 +119,42 @@ const getNodeText = (node: unknown): string => {
   return ''
 }
 
+type HeadingTag = 'h1' | 'h2' | 'h3'
+
+const createHeadingComponents = (): Components => {
+  const slugCounts = new Map<string, number>()
+
+  const createHeading =
+    (tag: HeadingTag) =>
+    ({ children, ...props }: ComponentPropsWithoutRef<HeadingTag>) => {
+      const text = stripMarkdownHeadingMarkup(getNodeText(children))
+      const baseSlug = slugifyText(text) || tag
+      const occurrence = slugCounts.get(baseSlug) ?? 0
+      slugCounts.set(baseSlug, occurrence + 1)
+      const id = occurrence === 0 ? baseSlug : `${baseSlug}-${occurrence}`
+      const Tag = tag
+
+      return (
+        <Tag {...props} id={id}>
+          {children}
+        </Tag>
+      )
+    }
+
+  return {
+    h1: createHeading('h1'),
+    h2: createHeading('h2'),
+    h3: createHeading('h3'),
+  }
+}
+
 export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArticleContentProps) {
   const rawMarkdown = content?.trim() || 'No content available for this post yet.'
   const markdown = renderCaptionedImages(rawMarkdown)
   const excerptBody = excerpt ? stripExcerptLeadLabel(excerpt) : ''
   const leadLabel = excerptLabel?.trim() || "What you'll learn"
-
-  const tocHeadings = useMemo(() => extractTocHeadings(rawMarkdown), [rawMarkdown])
-
-  const headingComponents = useMemo(() => {
-    const slugCounts = new Map<string, number>()
-
-    const createHeading =
-      (tag: 'h1' | 'h2' | 'h3') =>
-      ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
-        const text = stripMarkdownHeadingMarkup(getNodeText(children))
-        const baseSlug = slugifyText(text) || tag
-        const occurrence = slugCounts.get(baseSlug) ?? 0
-        slugCounts.set(baseSlug, occurrence + 1)
-        const id = occurrence === 0 ? baseSlug : `${baseSlug}-${occurrence}`
-        const Tag = tag
-
-        return (
-          <Tag {...props} id={id}>
-            {children}
-          </Tag>
-        )
-      }
-
-    return {
-      h1: createHeading('h1'),
-      h2: createHeading('h2'),
-      h3: createHeading('h3'),
-    }
-  }, [markdown])
+  const tocHeadings = extractTocHeadings(rawMarkdown)
+  const headingComponents = createHeadingComponents()
 
   return (
     <div className="mx-auto max-w-[44rem] space-y-6 sm:space-y-8">
@@ -201,12 +201,12 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
       )}
 
       <article className="rounded-none border-0 bg-transparent p-0 shadow-none">
-        <MarkdownPreview
-          source={markdown}
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeRaw]}
           components={headingComponents}
-          prefixCls="article-markdown"
           className="
-            max-w-none !bg-transparent !p-0
+            article-markdown max-w-none !bg-transparent !p-0
             font-serif text-[1.14rem] leading-[1.95] text-foreground
             [&_h1]:scroll-mt-24 [&_h1]:font-serif [&_h1]:text-4xl [&_h1]:font-bold [&_h1]:text-foreground
             [&_h2]:mt-12 [&_h2]:scroll-mt-24 [&_h2]:pt-2 [&_h2]:font-sans [&_h2]:text-[2rem] [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-foreground
@@ -231,7 +231,9 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
             [&_th]:bg-muted/50 [&_th]:px-4 [&_th]:py-3 [&_th]:text-left
             [&_td]:border-t [&_td]:border-border [&_td]:px-4 [&_td]:py-3
           "
-        />
+        >
+          {markdown}
+        </ReactMarkdown>
       </article>
     </div>
   )
