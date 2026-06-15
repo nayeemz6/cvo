@@ -141,6 +141,33 @@ function getDimensionValue(row: GoogleAnalyticsRow | undefined, index = 0) {
   return row?.dimensionValues?.[index]?.value || ''
 }
 
+export type VisitorAnalyticsRange = '1d' | '7d' | '30d'
+
+const visitorAnalyticsRanges: Record<
+  VisitorAnalyticsRange,
+  {
+    startDate: string
+    dailyLimit: number
+  }
+> = {
+  '1d': {
+    startDate: 'today',
+    dailyLimit: 1,
+  },
+  '7d': {
+    startDate: '6daysAgo',
+    dailyLimit: 7,
+  },
+  '30d': {
+    startDate: '29daysAgo',
+    dailyLimit: 30,
+  },
+}
+
+export function getSafeVisitorAnalyticsRange(value: string | null | undefined): VisitorAnalyticsRange {
+  return value === '1d' || value === '30d' ? value : '7d'
+}
+
 function formatGaDate(value: string) {
   if (!/^\d{8}$/.test(value)) {
     return value
@@ -156,8 +183,9 @@ function formatGaDate(value: string) {
   })
 }
 
-export async function getVisitorAnalytics() {
+export async function getVisitorAnalytics(range: VisitorAnalyticsRange = '7d') {
   const config = getGoogleAnalyticsConfig()
+  const selectedRange = visitorAnalyticsRanges[range] || visitorAnalyticsRanges['7d']
 
   if (!config) {
     return {
@@ -173,33 +201,33 @@ export async function getVisitorAnalytics() {
   const [summaryReport, dailyReport, topPagesReport, trafficSourcesReport, trafficSourcesDailyReport] = await Promise.all([
     runReport({
       metrics: [{ name: 'activeUsers' }, { name: 'screenPageViews' }, { name: 'sessions' }],
-      dateRanges: [{ startDate: '7daysAgo', endDate: 'today' }],
+      dateRanges: [{ startDate: selectedRange.startDate, endDate: 'today' }],
     }),
     runReport({
       dimensions: [{ name: 'date' }],
       metrics: [{ name: 'activeUsers' }, { name: 'screenPageViews' }],
-      dateRanges: [{ startDate: '7daysAgo', endDate: 'today' }],
+      dateRanges: [{ startDate: selectedRange.startDate, endDate: 'today' }],
       orderBys: [{ dimension: { dimensionName: 'date' } }],
-      limit: 8,
+      limit: selectedRange.dailyLimit,
     }),
     runReport({
       dimensions: [{ name: 'pagePath' }],
       metrics: [{ name: 'screenPageViews' }],
-      dateRanges: [{ startDate: '28daysAgo', endDate: 'today' }],
+      dateRanges: [{ startDate: selectedRange.startDate, endDate: 'today' }],
       orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
       limit: 12,
     }),
     runReport({
       dimensions: [{ name: 'sessionSource' }],
       metrics: [{ name: 'sessions' }],
-      dateRanges: [{ startDate: '28daysAgo', endDate: 'today' }],
+      dateRanges: [{ startDate: selectedRange.startDate, endDate: 'today' }],
       orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
       limit: 50,
     }),
     runReport({
       dimensions: [{ name: 'date' }, { name: 'sessionSource' }],
       metrics: [{ name: 'sessions' }],
-      dateRanges: [{ startDate: '28daysAgo', endDate: 'today' }],
+      dateRanges: [{ startDate: selectedRange.startDate, endDate: 'today' }],
       orderBys: [
         { dimension: { dimensionName: 'date' } },
         { metric: { metricName: 'sessions' }, desc: true },

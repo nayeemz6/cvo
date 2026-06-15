@@ -77,6 +77,8 @@ type VisitorAnalytics = {
   }>
 }
 
+type AnalyticsRange = '1d' | '7d' | '30d'
+
 type FirestoreTimestampLike = {
   toDate?: () => Date
   seconds?: number
@@ -114,6 +116,12 @@ const sourceColorMap: Record<string, string> = {
   LinkedIn: '#0A66C2',
   Other: '#6b7280',
 }
+
+const analyticsRangeOptions: Array<{ value: AnalyticsRange; label: string; description: string }> = [
+  { value: '1d', label: '1 day', description: 'today' },
+  { value: '7d', label: '7 days', description: 'the last 7 days' },
+  { value: '30d', label: '1 month', description: 'the last month' },
+]
 
 function getDate(value: unknown): Date | null {
   if (!value) return null
@@ -163,6 +171,7 @@ export default function AdminDashboard() {
     trafficSourcesDaily: [],
   })
   const [analyticsLoading, setAnalyticsLoading] = useState(true)
+  const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('7d')
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -204,7 +213,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchVisitorAnalytics = async (token: string) => {
       try {
-        const response = await fetch('/api/admin/analytics', {
+        const response = await fetch(`/api/admin/analytics?range=${analyticsRange}`, {
           cache: 'no-store',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -246,7 +255,7 @@ export default function AdminDashboard() {
     })
 
     return unsubscribe
-  }, [])
+  }, [analyticsRange])
 
   const totalContent = stats.users + stats.jobs + stats.blogs + stats.ads
 
@@ -276,6 +285,8 @@ export default function AdminDashboard() {
       })),
     [visitorAnalytics.trafficSources]
   )
+
+  const selectedAnalyticsRange = analyticsRangeOptions.find((option) => option.value === analyticsRange) || analyticsRangeOptions[1]
 
   const statCards = [
     {
@@ -419,8 +430,22 @@ export default function AdminDashboard() {
                 Live website traffic from Google Analytics.
               </p>
             </div>
-            <div className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
-              Last 7 days
+            <div className="flex shrink-0 rounded-full border border-border bg-muted/60 p-1">
+              {analyticsRangeOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setAnalyticsRange(option.value)}
+                  className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                    analyticsRange === option.value
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-background hover:text-foreground'
+                  }`}
+                  aria-pressed={analyticsRange === option.value}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -513,7 +538,7 @@ export default function AdminDashboard() {
         <Card className="border-border/80 bg-card p-3.5 sm:p-4">
           <h2 className="font-serif text-lg font-bold text-foreground">Top Pages</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Most viewed pages from Google Analytics in the last 28 days.
+            Most viewed pages from Google Analytics in {selectedAnalyticsRange.description}.
           </p>
 
           {!visitorAnalytics.configured ? (
@@ -544,7 +569,7 @@ export default function AdminDashboard() {
         <Card className="border-border/80 bg-card p-3.5 sm:p-4">
           <h2 className="font-serif text-lg font-bold text-foreground">Traffic Sources</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Visitor sessions by key referral source over the last 28 days.
+            Visitor sessions by key referral source over {selectedAnalyticsRange.description}.
           </p>
 
           {!visitorAnalytics.configured ? (

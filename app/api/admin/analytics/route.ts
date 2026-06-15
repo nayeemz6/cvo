@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { hasAdminAccess } from '@/lib/admin-access'
 import { getFirebaseAdminAuth } from '@/lib/firebase-admin-server'
-import { getVisitorAnalytics } from '@/lib/google-analytics'
+import { getSafeVisitorAnalyticsRange, getVisitorAnalytics } from '@/lib/google-analytics'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,7 +49,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const analytics = await getVisitorAnalytics()
+    const analytics = await getVisitorAnalytics(
+      getSafeVisitorAnalyticsRange(request.nextUrl.searchParams.get('range'))
+    )
     return NextResponse.json(analytics)
   } catch (error) {
     console.error('Error fetching Google Analytics data:', error)
