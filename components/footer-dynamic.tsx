@@ -14,6 +14,7 @@ interface SiteConfig {
   poweredByName?: string
   poweredByUrl?: string
   footerPageIds?: string[]
+  productLinks?: FooterExternalLink[]
   socialLinks: {
     twitter?: string
     linkedin?: string
@@ -26,6 +27,11 @@ interface FooterPage {
   id: string
   title: string
   slug: string
+}
+
+interface FooterExternalLink {
+  label: string
+  url: string
 }
 
 interface BuiltInVisibility {
@@ -44,6 +50,7 @@ const defaultConfig: SiteConfig = {
   poweredByName: '',
   poweredByUrl: '',
   footerPageIds: [],
+  productLinks: [],
   socialLinks: {
     twitter: '#',
     linkedin: '#',
@@ -87,6 +94,9 @@ export function FooterDynamic() {
             footerPageIds: Array.isArray(payload.config?.footerPageIds)
               ? payload.config.footerPageIds
               : current.footerPageIds,
+            productLinks: Array.isArray(payload.config?.productLinks)
+              ? payload.config.productLinks
+              : current.productLinks,
           }))
         }
 
@@ -119,6 +129,12 @@ export function FooterDynamic() {
   const poweredByUrl = config.poweredByUrl?.trim() || ''
   const hasPoweredByLink = isRealLink(poweredByUrl)
   const isBuiltInPageVisible = (page: keyof BuiltInVisibility) => builtInVisibility[page] !== false
+  const productLinks = (config.productLinks || [])
+    .map((item) => ({
+      label: item.label?.trim() || '',
+      url: item.url?.trim() || '',
+    }))
+    .filter((item) => item.label && isRealLink(item.url))
 
   return (
     <footer className="border-t border-border bg-foreground text-white">
@@ -157,6 +173,18 @@ export function FooterDynamic() {
                   </Link>
                 </li>
               ) : null}
+              {productLinks.map((item) => (
+                <li key={`${item.label}-${item.url}`}>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-gray-400 transition hover:text-white"
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 

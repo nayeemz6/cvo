@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { hasAdminAccess } from '@/lib/admin-access'
+import { hasAdminAccess, isProtectedAdminAccount } from '@/lib/admin-access'
 import { getFirebaseAdminAuth, getFirebaseAdminDb } from '@/lib/firebase-admin-server'
 
 export const dynamic = 'force-dynamic'
@@ -58,13 +58,17 @@ export async function GET(request: NextRequest) {
 
   try {
     const snapshot = await getFirebaseAdminDb().collection('users').get()
-    const users = snapshot.docs.map((doc) => {
-      const data = doc.data()
-      return {
-        ...data,
-        id: doc.id,
-      }
-    })
+    const users = snapshot.docs
+      .map((doc) => {
+        const data = doc.data()
+        return {
+          ...data,
+          id: doc.id,
+        }
+      })
+      .filter((user: Record<string, unknown>) =>
+        !isProtectedAdminAccount(typeof user.email === 'string' ? user.email : null)
+      )
 
     return NextResponse.json({
       success: true,

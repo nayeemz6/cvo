@@ -155,6 +155,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'premium'>('all');
+  const [platformFilter, setPlatformFilter] = useState<'all' | 'web' | 'mobile' | 'unknown'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<UserRecord | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
@@ -211,9 +212,12 @@ export default function AdminUsersPage() {
         (statusFilter === 'inactive' && user.active === false) ||
         (statusFilter === 'premium' && hasPremiumAccess(user));
 
-      return matchesSearch && matchesStatus;
+      const normalizedDeviceType = normalizeDeviceType(user.deviceType);
+      const matchesPlatform = platformFilter === 'all' || normalizedDeviceType === platformFilter;
+
+      return matchesSearch && matchesStatus && matchesPlatform;
     });
-  }, [searchTerm, statusFilter, users]);
+  }, [platformFilter, searchTerm, statusFilter, users]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ITEMS_PER_PAGE));
   const paginatedUsers = filteredUsers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -427,7 +431,7 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
-        <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="relative w-full max-w-md flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -440,7 +444,7 @@ export default function AdminUsersPage() {
               placeholder="Search by name or email"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Button
               variant={statusFilter === 'all' ? 'default' : 'outline'}
               size="sm"
@@ -481,6 +485,33 @@ export default function AdminUsersPage() {
             >
               Premium
             </Button>
+          </div>
+        </div>
+
+        <div className="mb-5 flex flex-col gap-2 rounded-xl border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-foreground">Platform</p>
+            <p className="text-xs text-muted-foreground">Filter users by the app they signed in from.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+            {[
+              { value: 'all', label: 'All Platforms' },
+              { value: 'web', label: 'Web' },
+              { value: 'mobile', label: 'Mobile' },
+              { value: 'unknown', label: 'Unknown' },
+            ].map((item) => (
+              <Button
+                key={item.value}
+                variant={platformFilter === item.value ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setPlatformFilter(item.value as typeof platformFilter);
+                  setCurrentPage(1);
+                }}
+              >
+                {item.label}
+              </Button>
+            ))}
           </div>
         </div>
 

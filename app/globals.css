@@ -81,6 +81,60 @@
   --sidebar-ring: #198244;
 }
 
+.admin-shell.admin-accent-blue {
+  --primary: #2563EB;
+  --ring: #2563EB;
+  --chart-1: #2563EB;
+  --sidebar-primary: #2563EB;
+  --sidebar-ring: #2563EB;
+}
+
+.admin-shell.admin-accent-purple {
+  --primary: #7C3AED;
+  --ring: #7C3AED;
+  --chart-1: #7C3AED;
+  --sidebar-primary: #7C3AED;
+  --sidebar-ring: #7C3AED;
+}
+
+.admin-shell.admin-accent-rose {
+  --primary: #BE123C;
+  --ring: #BE123C;
+  --chart-1: #BE123C;
+  --sidebar-primary: #BE123C;
+  --sidebar-ring: #BE123C;
+}
+
+.admin-shell.dark.admin-accent-blue {
+  --primary: #60A5FA;
+  --primary-foreground: #07111F;
+  --ring: #60A5FA;
+  --chart-1: #60A5FA;
+  --sidebar-primary: #60A5FA;
+  --sidebar-primary-foreground: #07111F;
+  --sidebar-ring: #60A5FA;
+}
+
+.admin-shell.dark.admin-accent-purple {
+  --primary: #A78BFA;
+  --primary-foreground: #150D2A;
+  --ring: #A78BFA;
+  --chart-1: #A78BFA;
+  --sidebar-primary: #A78BFA;
+  --sidebar-primary-foreground: #150D2A;
+  --sidebar-ring: #A78BFA;
+}
+
+.admin-shell.dark.admin-accent-rose {
+  --primary: #FB7185;
+  --primary-foreground: #2A0710;
+  --ring: #FB7185;
+  --chart-1: #FB7185;
+  --sidebar-primary: #FB7185;
+  --sidebar-primary-foreground: #2A0710;
+  --sidebar-ring: #FB7185;
+}
+
 @theme inline {
   --font-sans: 'Segoe UI', 'Helvetica Neue', Arial, system-ui, -apple-system, sans-serif;
   --font-serif: Georgia, 'Times New Roman', Times, serif;

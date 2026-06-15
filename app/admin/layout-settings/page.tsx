@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
+import { Plus, Trash2 } from 'lucide-react'
 
 interface SocialLinks {
   linkedin: string
@@ -31,6 +32,12 @@ interface FooterData {
   poweredByUrl: string
   socialLinks: SocialLinks
   footerPageIds: string[]
+  productLinks: FooterExternalLink[]
+}
+
+interface FooterExternalLink {
+  label: string
+  url: string
 }
 
 interface SiteSeoData {
@@ -86,6 +93,7 @@ export default function LayoutSettingsPage() {
       instagram: '',
     },
     footerPageIds: [],
+    productLinks: [],
   })
   const [pages, setPages] = useState<ManagedPage[]>([])
   const [loading, setLoading] = useState(true)
@@ -167,6 +175,14 @@ export default function LayoutSettingsPage() {
           },
           footerPageIds: Array.isArray(data.footerPageIds)
             ? data.footerPageIds.filter((pageId: string) => validPageIds.has(pageId))
+            : [],
+          productLinks: Array.isArray(data.productLinks)
+            ? data.productLinks
+                .map((link: Partial<FooterExternalLink>) => ({
+                  label: typeof link.label === 'string' ? link.label : '',
+                  url: typeof link.url === 'string' ? link.url : '',
+                }))
+                .filter((link: FooterExternalLink) => link.label.trim() || link.url.trim())
             : [],
         })
       }
@@ -253,7 +269,13 @@ export default function LayoutSettingsPage() {
   const saveFooter = async () => {
     setSavingFooter(true)
     try {
-      await setDoc(doc(db, 'site_config', 'footer'), { ...footerData, updatedAt: Timestamp.now() })
+      await setDoc(doc(db, 'site_config', 'footer'), {
+        ...footerData,
+        productLinks: footerData.productLinks
+          .map((link) => ({ label: link.label.trim(), url: link.url.trim() }))
+          .filter((link) => link.label && link.url),
+        updatedAt: Timestamp.now(),
+      })
       toast.success('Footer settings saved successfully')
     } catch (error) {
       console.error('Error saving footer settings:', error)
@@ -576,6 +598,88 @@ export default function LayoutSettingsPage() {
                     </label>
                   )
                 })}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3 rounded-lg border p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <label className="text-sm font-medium">External Product Links</label>
+                <p className="text-xs text-muted-foreground">
+                  Add external links under the Product column in the frontend footer.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setFooterData((prev) => ({
+                    ...prev,
+                    productLinks: [...prev.productLinks, { label: '', url: '' }],
+                  }))
+                }
+              >
+                <Plus className="h-4 w-4" />
+                Add Link
+              </Button>
+            </div>
+
+            {footerData.productLinks.length === 0 ? (
+              <p className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">
+                No external product links added yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {footerData.productLinks.map((link, index) => (
+                  <div key={index} className="grid gap-3 rounded-lg border p-3 md:grid-cols-[1fr_1.5fr_auto] md:items-end">
+                    <div>
+                      <label className="text-sm font-medium">Label</label>
+                      <Input
+                        value={link.label}
+                        onChange={(event) =>
+                          setFooterData((prev) => ({
+                            ...prev,
+                            productLinks: prev.productLinks.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, label: event.target.value } : item
+                            ),
+                          }))
+                        }
+                        placeholder="External tool"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium">URL</label>
+                      <Input
+                        value={link.url}
+                        onChange={(event) =>
+                          setFooterData((prev) => ({
+                            ...prev,
+                            productLinks: prev.productLinks.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, url: event.target.value } : item
+                            ),
+                          }))
+                        }
+                        placeholder="https://example.com"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      onClick={() =>
+                        setFooterData((prev) => ({
+                          ...prev,
+                          productLinks: prev.productLinks.filter((_, itemIndex) => itemIndex !== index),
+                        }))
+                      }
+                      aria-label="Remove product link"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
           </div>

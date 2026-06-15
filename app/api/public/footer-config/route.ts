@@ -16,6 +16,7 @@ const defaultConfig = {
   poweredByName: '',
   poweredByUrl: '',
   footerPageIds: [],
+  productLinks: [],
   socialLinks: {
     twitter: '#',
     linkedin: '#',

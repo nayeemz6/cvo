@@ -14,9 +14,11 @@ import {
   LogOut,
   Mail,
   Megaphone,
+  Moon,
   SlidersHorizontal,
   Settings2,
   Server,
+  Sun,
   Users,
   BriefcaseBusiness,
   BarChart3,
@@ -49,9 +51,27 @@ const menuItems = [
 interface AdminSidebarProps {
   className?: string;
   onNavigate?: () => void;
+  themeMode?: 'light' | 'dark';
+  accent?: 'green' | 'blue' | 'purple' | 'rose';
+  onThemeModeChange?: (mode: 'light' | 'dark') => void;
+  onAccentChange?: (accent: 'green' | 'blue' | 'purple' | 'rose') => void;
 }
 
-export function AdminSidebar({ className, onNavigate }: AdminSidebarProps) {
+const accentOptions = [
+  { value: 'green', label: 'Green', className: 'bg-[#0E7A39]' },
+  { value: 'blue', label: 'Blue', className: 'bg-[#2563EB]' },
+  { value: 'purple', label: 'Purple', className: 'bg-[#7C3AED]' },
+  { value: 'rose', label: 'Rose', className: 'bg-[#BE123C]' },
+] as const;
+
+export function AdminSidebar({
+  className,
+  onNavigate,
+  themeMode = 'light',
+  accent = 'green',
+  onThemeModeChange,
+  onAccentChange,
+}: AdminSidebarProps) {
   const pathname = usePathname();
   const { logout } = useAuth();
   const [isLogoutLoading, setIsLogoutLoading] = useState(false);
@@ -99,6 +119,37 @@ export function AdminSidebar({ className, onNavigate }: AdminSidebarProps) {
       </nav>
 
       <div className="space-y-2 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="rounded-xl border border-border bg-muted/30 p-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Theme</span>
+            <button
+              type="button"
+              onClick={() => onThemeModeChange?.(themeMode === 'dark' ? 'light' : 'dark')}
+              className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition hover:bg-secondary"
+              aria-label={themeMode === 'dark' ? 'Switch admin to light mode' : 'Switch admin to dark mode'}
+            >
+              {themeMode === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {themeMode === 'dark' ? 'Light' : 'Dark'}
+            </button>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {accentOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => onAccentChange?.(option.value)}
+                className={`flex h-9 items-center justify-center rounded-lg border transition ${
+                  accent === option.value ? 'border-primary bg-card ring-2 ring-primary/30' : 'border-border bg-card hover:bg-secondary'
+                }`}
+                aria-label={`Use ${option.label} admin accent`}
+                title={option.label}
+              >
+                <span className={`h-4 w-4 rounded-full ${option.className}`} />
+              </button>
+            ))}
+          </div>
+        </div>
+
         <button
           onClick={handleLogout}
           disabled={isLogoutLoading}
