@@ -35,7 +35,7 @@ function readPort() {
     return parsedPort
   }
 
-  return 587
+  return 465
 }
 
 function readEncryption(): ContactEmailConfig['encryption'] {
@@ -45,23 +45,25 @@ function readEncryption(): ContactEmailConfig['encryption'] {
     return value
   }
 
-  return 'tls'
+  return 'ssl'
 }
 
 function getContactEmailConfig(): ContactEmailConfig | null {
+  const defaultMailbox = 'support@cvoptimizer.com'
   const config = {
-    host: readContactEnv('CONTACT_SMTP_HOST', 'SMTP_HOST'),
+    host: readContactEnv('CONTACT_SMTP_HOST', 'SMTP_HOST') || 'mail.privateemail.com',
     port: readPort(),
     user:
       readContactEnv('CONTACT_SMTP_USER', 'SMTP_USER') ||
-      readContactEnv('CONTACT_SMTP_USERNAME', 'SMTP_USERNAME'),
+      readContactEnv('CONTACT_SMTP_USERNAME', 'SMTP_USERNAME') ||
+      defaultMailbox,
     pass:
       readContactEnv('CONTACT_SMTP_PASS', 'SMTP_PASS') ||
       readContactEnv('CONTACT_SMTP_PASSWORD', 'SMTP_PASSWORD'),
     encryption: readEncryption(),
-    fromEmail: readContactEnv('CONTACT_SMTP_FROM_EMAIL', 'SMTP_FROM_EMAIL'),
+    fromEmail: readContactEnv('CONTACT_SMTP_FROM_EMAIL', 'SMTP_FROM_EMAIL') || defaultMailbox,
     fromName: readContactEnv('CONTACT_SMTP_FROM_NAME', 'SMTP_FROM_NAME') || 'CVOPTIMIZER',
-    to: readOptionalEnv('CONTACT_NOTIFICATION_EMAIL') || 'support@cvoptimizer.com',
+    to: readOptionalEnv('CONTACT_NOTIFICATION_EMAIL') || defaultMailbox,
   }
 
   if (!config.host || !config.user || !config.pass || !config.fromEmail) {
