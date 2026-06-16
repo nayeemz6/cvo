@@ -1,0 +1,106 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerAdmin() {
+      return signedIn() && request.auth.token.email == 'nexanestltd4@gmail.com';
+    }
+
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.role == 'admin' ||
+        isOwnerAdmin()
+      );
+    }
+
+    function isSelf(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isPublicSiteConfig(docId) {
+      return docId in [
+        'about',
+        'adsense',
+        'contact',
+        'cv_tools',
+        'footer',
+        'header',
+        'homepage',
+        'page_visibility',
+        'premium_settings',
+        'seo'
+      ];
+    }
+
+    match /users/{userId} {
+      allow read: if isAdmin() || isSelf(userId);
+      allow create: if isAdmin() || isSelf(userId);
+      allow update: if isAdmin() || isSelf(userId);
+      allow delete: if isAdmin();
+    }
+
+    match /blogs/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /jobs/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /pages/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /faqs/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /layout_widgets/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /ads_config/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /site_config/{docId} {
+      allow read: if isAdmin() || isPublicSiteConfig(docId);
+      allow write: if isAdmin();
+    }
+
+    match /contact_submissions/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /mail/{docId} {
+      allow create: if signedIn() &&
+        request.resource.data.metadata.userId == request.auth.uid &&
+        request.resource.data.to[0] == request.auth.token.email;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /notification_events/{docId} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /account_deletion_feedback/{docId} {
+      allow create: if signedIn();
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

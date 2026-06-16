@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { verifyAdminApiRequest } from '@/lib/admin-api-auth'
 import { sendContactReplyEmail } from '@/lib/contact-notification-email'
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
+import { createRateLimitKey, enforceRateLimit, validateContentLength } from '@/lib/server-security'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +21,21 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ submissionId: string }> }
 ) {
+  const rateLimitResponse = enforceRateLimit(createRateLimitKey(request, 'admin-contact-reply'), {
+    maxRequests: 20,
+    windowMs: 15 * 60 * 1000,
+  })
+
+  if (rateLimitResponse) {
+    return rateLimitResponse
+  }
+
+  const contentLengthResponse = validateContentLength(request, 16 * 1024)
+
+  if (contentLengthResponse) {
+    return contentLengthResponse
+  }
+
   const authResult = await verifyAdminApiRequest(request)
 
   if (authResult.error) {

@@ -1,8 +1,10 @@
 import type { ComponentPropsWithoutRef } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
+import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { AdSlot } from '@/components/ads/ad-slot'
+import { markdownSanitizeSchema } from '@/lib/markdown-sanitizer'
 
 interface BlogArticleContentProps {
   excerptLabel?: string
@@ -203,7 +205,7 @@ export function BlogArticleContent({ excerptLabel, excerpt, content }: BlogArtic
       <article className="rounded-none border-0 bg-transparent p-0 shadow-none">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
-          rehypePlugins={[rehypeRaw]}
+          rehypePlugins={[[rehypeRaw], [rehypeSanitize, markdownSanitizeSchema]]}
           components={headingComponents}
           className="
             article-markdown max-w-none !bg-transparent !p-0
