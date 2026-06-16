@@ -3,11 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getIdTokenResult, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { getIdTokenResult, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider } from '@/lib/firebase';
-import { loginSchema, type LoginInput } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/api-utils';
 import { hasAdminAccess } from '@/lib/admin-access';
 
@@ -42,40 +39,8 @@ function GoogleIcon() {
 
 export default function AdminLoginPage() {
   const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const router = useRouter();
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
-  });
-
-  const onSubmit = async (data: LoginInput) => {
-    setError('');
-    setIsLoading(true);
-
-    try {
-      const credentials = await signInWithEmailAndPassword(auth, data.email, data.password);
-      await credentials.user.getIdToken(true);
-      router.replace('/admin/dashboard');
-      router.refresh();
-    } catch (err) {
-      const code = getFirebaseErrorCode(err);
-      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-        setError('Invalid email or password.');
-      } else if (code === 'auth/network-request-failed') {
-        setError('Login failed because Firebase could not be reached from this device. If you are signing in from your phone, make sure the site is open on the same network and Firebase Authentication is enabled correctly.');
-      } else {
-        setError(getErrorMessage(err) || 'Failed to login. Please check your credentials.');
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleGoogleLogin = async () => {
     setError('');
@@ -122,68 +87,30 @@ export default function AdminLoginPage() {
           <p className="mt-2 text-muted-foreground">Admin Login</p>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
+        <div className="mt-8 space-y-6">
           {error && (
             <div className="rounded-lg border border-destructive bg-red-50 p-4 dark:bg-red-900/20">
               <p className="text-sm text-destructive">{error}</p>
             </div>
           )}
 
-          <div className="space-y-2">
-            <label className="block text-sm font-medium">Email</label>
-            <input
-              {...register('email')}
-              type="email"
-              placeholder="admin@example.com"
-              autoComplete="email"
-              className="w-full rounded-lg border border-border bg-background px-4 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-sm font-medium">Password</label>
-            <input
-              {...register('password')}
-              type="password"
-              placeholder="Enter your password"
-              autoComplete="current-password"
-              className="w-full rounded-lg border border-border bg-background px-4 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
-          </div>
-
           <button
-            type="submit"
-            disabled={isLoading || isGoogleLoading}
-            className="w-full rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground transition-all hover:bg-opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={isGoogleLoading}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isLoading ? 'Logging in...' : 'Login'}
+            {isGoogleLoading ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
+            ) : (
+              <GoogleIcon />
+            )}
+            Continue with Google
           </button>
-        </form>
-
-        <div className="my-6 flex items-center gap-3">
-          <div className="h-px flex-1 bg-border" />
-          <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">or</span>
-          <div className="h-px flex-1 bg-border" />
         </div>
 
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={isLoading || isGoogleLoading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isGoogleLoading ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
-          ) : (
-            <GoogleIcon />
-          )}
-          Continue with Google
-        </button>
-
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          Sign in with an admin Firebase account. Google accounts are checked against the same admin email and role rules.
+          Sign in with the approved Google admin account. Access is checked against the admin email and role rules.
         </p>
 
         <div className="mt-6 border-t border-border pt-6">
