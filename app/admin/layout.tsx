@@ -83,7 +83,13 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                       <Menu className="h-5 w-5" />
                     </Button>
                   </SheetTrigger>
-                  <SheetContent side="left" className="w-[88vw] max-w-[320px] p-0" aria-describedby="admin-nav-description">
+                  <SheetContent
+                    side="left"
+                    className={`admin-shell admin-accent-${accent} ${
+                      themeMode === 'dark' ? 'dark' : ''
+                    } w-[88vw] max-w-[320px] border-border bg-background p-0 text-foreground`}
+                    aria-describedby="admin-nav-description"
+                  >
                     <SheetHeader className="sr-only">
                       <SheetTitle>Admin Navigation</SheetTitle>
                       <SheetDescription id="admin-nav-description">
