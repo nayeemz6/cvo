@@ -1,18 +1,16 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import ReactMarkdown from 'react-markdown';
-import rehypeRaw from 'rehype-raw';
-import rehypeSanitize from 'rehype-sanitize';
-import remarkGfm from 'remark-gfm';
 import { HeaderDynamic } from '@/components/header-dynamic';
 import { FooterDynamic } from '@/components/footer-dynamic';
 import { SiteFAQSection } from '@/components/site-faq-section';
 import { db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
-import { markdownSanitizeSchema } from '@/lib/markdown-sanitizer';
+
+const MarkdownPreview = dynamic(() => import('@uiw/react-markdown-preview'), { ssr: false });
 
 interface SitePageContentProps {
   slug: string;
@@ -89,13 +87,7 @@ export function SitePageContent({
           <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             {pageExists ? (
               <div data-color-mode="light" className="markdown-body rounded-2xl border border-border bg-card p-8 shadow-sm">
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  rehypePlugins={[[rehypeRaw], [rehypeSanitize, markdownSanitizeSchema]]}
-                  className="article-markdown max-w-none"
-                >
-                  {pageContent}
-                </ReactMarkdown>
+                <MarkdownPreview source={pageContent} />
               </div>
             ) : (
               <div className="rounded-2xl border border-border bg-card p-8 text-center">

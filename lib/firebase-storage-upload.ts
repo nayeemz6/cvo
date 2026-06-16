@@ -5,11 +5,12 @@ const IMAGE_MIME_TYPES = new Set([
   'image/png',
   'image/webp',
   'image/gif',
+  'image/svg+xml',
 ])
 
 export function validateImageFile(file: File) {
   if (!IMAGE_MIME_TYPES.has(file.type)) {
-    throw new Error('Use a valid image file such as JPG, PNG, WEBP, or GIF.')
+    throw new Error('Use a valid image file such as JPG, PNG, WEBP, GIF, or SVG.')
   }
 
   const maxSizeBytes = 8 * 1024 * 1024

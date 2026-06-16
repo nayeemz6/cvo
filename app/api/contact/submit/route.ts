@@ -1,10 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { FieldValue } from 'firebase-admin/firestore'
 import { z } from 'zod'
 
 import { sendContactNotificationEmail } from '@/lib/contact-notification-email'
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
-import { createRateLimitKey, enforceRateLimit, validateContentLength } from '@/lib/server-security'
 
 const contactSubmissionSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(120, 'Name is too long'),
@@ -17,22 +16,7 @@ function getRouteErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong.'
 }
 
-export async function POST(request: NextRequest) {
-  const rateLimitResponse = enforceRateLimit(createRateLimitKey(request, 'contact-submit'), {
-    maxRequests: 5,
-    windowMs: 15 * 60 * 1000,
-  })
-
-  if (rateLimitResponse) {
-    return rateLimitResponse
-  }
-
-  const contentLengthResponse = validateContentLength(request, 16 * 1024)
-
-  if (contentLengthResponse) {
-    return contentLengthResponse
-  }
-
+export async function POST(request: Request) {
   let submission: z.infer<typeof contactSubmissionSchema>
 
   try {

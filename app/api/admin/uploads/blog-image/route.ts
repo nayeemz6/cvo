@@ -2,16 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { hasAdminAccess } from '@/lib/admin-access'
 import { getFirebaseAdminAuth, getFirebaseAdminStorageBucket } from '@/lib/firebase-admin-server'
-import {
-  ALLOWED_ADMIN_IMAGE_FOLDERS,
-  BLOG_IMAGE_ALLOWED_EXTENSIONS,
-  BLOG_IMAGE_ALLOWED_MIME_TYPES,
-  BLOG_IMAGE_MAX_BYTES,
-  createRateLimitKey,
-  enforceRateLimit,
-  validateContentLength,
-  validateUploadedFile,
-} from '@/lib/server-security'
 
 export const dynamic = 'force-dynamic'
 
@@ -114,21 +104,6 @@ function buildUploadErrorResponse(error: unknown) {
 }
 
 export async function POST(request: NextRequest) {
-  const rateLimitResponse = enforceRateLimit(createRateLimitKey(request, 'admin-blog-image-upload'), {
-    maxRequests: 30,
-    windowMs: 15 * 60 * 1000,
-  })
-
-  if (rateLimitResponse) {
-    return rateLimitResponse
-  }
-
-  const contentLengthResponse = validateContentLength(request, BLOG_IMAGE_MAX_BYTES + 256 * 1024)
-
-  if (contentLengthResponse) {
-    return contentLengthResponse
-  }
-
   const authErrorResponse = await verifyAdminRequest(request)
 
   if (authErrorResponse) {
@@ -144,23 +119,8 @@ export async function POST(request: NextRequest) {
         ? folderValue.trim().replace(/^\/+|\/+$/g, '')
         : 'blog-images/content'
 
-    if (!ALLOWED_ADMIN_IMAGE_FOLDERS.has(folder)) {
-      return NextResponse.json({ message: 'Upload folder is not allowed.' }, { status: 400 })
-    }
-
     if (!(file instanceof File)) {
       return NextResponse.json({ message: 'Missing upload file.' }, { status: 400 })
-    }
-
-    const fileValidationError = validateUploadedFile(file, {
-      allowedMimeTypes: BLOG_IMAGE_ALLOWED_MIME_TYPES,
-      allowedExtensions: BLOG_IMAGE_ALLOWED_EXTENSIONS,
-      maxBytes: BLOG_IMAGE_MAX_BYTES,
-      fieldName: 'Image',
-    })
-
-    if (fileValidationError) {
-      return NextResponse.json({ message: fileValidationError }, { status: 400 })
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
