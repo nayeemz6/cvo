@@ -4,6 +4,8 @@ import {
   GoogleAuthProvider,
   User,
   createUserWithEmailAndPassword,
+  deleteUser,
+  getAdditionalUserInfo,
   onIdTokenChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -69,6 +71,10 @@ export interface UserProfile {
   premiumInterval?: 'monthly' | 'yearly' | null;
   subscriptionId?: string | null;
   subscriptionStatus?: string | null;
+  termsAcceptedAt?: unknown;
+  termsVersion?: string | null;
+  privacyPolicyAcknowledgedAt?: unknown;
+  privacyPolicyVersion?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;
   lastLoginAt?: unknown;
@@ -97,6 +103,11 @@ interface SignUpInput {
   lastName: string;
   email: string;
   password: string;
+  acceptedTerms: true;
+}
+
+interface PolicyAgreement {
+  acceptedTerms: true;
 }
 
 interface DeleteAccountInput {
@@ -118,7 +129,7 @@ interface UserAuthContextValue {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: (agreement?: PolicyAgreement) => Promise<void>;
   sendResetEmail: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (updates: UserProfileUpdate) => Promise<void>;
@@ -133,6 +144,9 @@ interface UserAuthContextValue {
 }
 
 const UserAuthContext = createContext<UserAuthContextValue | undefined>(undefined);
+
+const TERMS_VERSION = '2026-06-19';
+const PRIVACY_POLICY_VERSION = '2026-06-19';
 
 function mapFirebaseAuthError(error: unknown) {
   const code =
@@ -190,7 +204,7 @@ function splitDisplayName(name: string | null) {
   };
 }
 
-async function ensureUserProfile(user: User) {
+async function ensureUserProfile(user: User, agreement?: PolicyAgreement) {
   const profileRef = doc(db, 'users', user.uid);
   const profileSnap = await getDoc(profileRef);
   const nameParts = splitDisplayName(user.displayName);
@@ -231,6 +245,10 @@ async function ensureUserProfile(user: User) {
       premiumInterval: null,
       subscriptionId: null,
       subscriptionStatus: null,
+      termsAcceptedAt: agreement ? serverTimestamp() : null,
+      termsVersion: agreement ? TERMS_VERSION : null,
+      privacyPolicyAcknowledgedAt: agreement ? serverTimestamp() : null,
+      privacyPolicyVersion: agreement ? PRIVACY_POLICY_VERSION : null,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
@@ -422,6 +440,10 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
             premiumInterval: null,
             subscriptionId: null,
             subscriptionStatus: null,
+            termsAcceptedAt: serverTimestamp(),
+            termsVersion: TERMS_VERSION,
+            privacyPolicyAcknowledgedAt: serverTimestamp(),
+            privacyPolicyVersion: PRIVACY_POLICY_VERSION,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
             lastLoginAt: serverTimestamp(),
@@ -456,12 +478,21 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
           throw mapFirebaseAuthError(error);
         }
       },
-      async signInWithGoogle() {
+      async signInWithGoogle(agreement) {
         try {
           googleProvider.setCustomParameters({ prompt: 'select_account' });
           const result = await signInWithPopup(auth, googleProvider as GoogleAuthProvider);
+          const isNewUser = getAdditionalUserInfo(result)?.isNewUser === true;
+
+          if (isNewUser && !agreement?.acceptedTerms) {
+            await deleteUser(result.user);
+            throw new Error(
+              'To create a new Google account, choose Create an account and accept the Terms of Service and Privacy Policy.'
+            );
+          }
+
           await result.user.getIdToken(true);
-          const ensuredProfile = await ensureUserProfile(result.user);
+          const ensuredProfile = await ensureUserProfile(result.user, isNewUser ? agreement : undefined);
 
           if (!ensuredProfile.active) {
             await signOut(auth);
