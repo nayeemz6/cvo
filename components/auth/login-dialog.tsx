@@ -130,7 +130,7 @@ export function LoginDialog({
         lastName: values.lastName,
         email: values.email,
         password: values.password,
-        acceptedTerms: values.acceptedTerms,
+        acceptedTerms: true,
       });
       toast.success('Your account has been created. Please check your email for the verification link.');
       handleAuthSuccess();
@@ -158,7 +158,7 @@ export function LoginDialog({
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     try {
-      await signInWithGoogle(mode === 'signup' && signupForm.getValues('acceptedTerms') ? { acceptedTerms: true } : undefined);
+      await signInWithGoogle(mode === 'signup' ? { acceptedTerms: true } : undefined);
       toast.success(mode === 'signup' ? 'Your Google account is ready.' : 'Signed in with Google.');
       handleAuthSuccess();
     } catch (error) {
@@ -287,29 +287,17 @@ export function LoginDialog({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
-                <input
-                  type="checkbox"
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-border accent-primary"
-                  {...signupForm.register('acceptedTerms')}
-                />
-                <span>
-                  I agree to the{' '}
-                  <Link href="/terms" target="_blank" className="font-medium text-primary hover:underline">
-                    Terms of Service
-                  </Link>{' '}
-                  and acknowledge the{' '}
-                  <Link href="/privacy" target="_blank" className="font-medium text-primary hover:underline">
-                    Privacy Policy
-                  </Link>
-                  .
-                </span>
-              </label>
-              {signupForm.formState.errors.acceptedTerms ? (
-                <p className="text-sm text-destructive">{signupForm.formState.errors.acceptedTerms.message}</p>
-              ) : null}
-            </div>
+            <p className="text-center text-xs leading-5 text-muted-foreground">
+              By selecting Create Account or Continue with Google, you agree to the{' '}
+              <Link href="/terms" target="_blank" className="font-medium text-primary hover:underline">
+                Terms of Service
+              </Link>{' '}
+              and acknowledge the{' '}
+              <Link href="/privacy" target="_blank" className="font-medium text-primary hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
 
             <Button type="submit" className="w-full" disabled={submitting}>
               {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -349,7 +337,7 @@ export function LoginDialog({
               variant="outline"
               className="w-full"
               onClick={handleGoogleLogin}
-              disabled={googleLoading || (mode === 'signup' && !signupForm.watch('acceptedTerms'))}
+              disabled={googleLoading}
             >
               {googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
               Continue with Google

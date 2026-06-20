@@ -487,7 +487,7 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
           if (isNewUser && !agreement?.acceptedTerms) {
             await deleteUser(result.user);
             throw new Error(
-              'To create a new Google account, choose Create an account and accept the Terms of Service and Privacy Policy.'
+              'To create a new Google account, choose Create an account and continue from the signup screen.'
             );
           }
 

@@ -19,9 +19,6 @@ export const userSignupSchema = z
     email: z.string().email('Invalid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     confirmPassword: z.string().min(6, 'Please confirm your password'),
-    acceptedTerms: z.literal(true, {
-      message: 'You must agree to the Terms of Service and acknowledge the Privacy Policy.',
-    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',
