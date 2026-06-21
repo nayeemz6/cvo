@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { User, getIdTokenResult, onIdTokenChanged, signOut } from 'firebase/auth';
 import { hasAdminAccess } from '@/lib/admin-access';
 import { auth } from '@/lib/firebase';
@@ -18,6 +18,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const initializedRef = useRef(false);
 
   useEffect(() => {
     const unsubscribe = onIdTokenChanged(auth, async (currentUser) => {
@@ -26,10 +27,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!currentUser) {
         setIsAdmin(false);
         setLoading(false);
+        initializedRef.current = true;
         return;
       }
 
-      setLoading(true);
+      if (!initializedRef.current) {
+        setLoading(true);
+      }
 
       try {
         const tokenResult = await getIdTokenResult(currentUser);
@@ -43,7 +47,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error('Admin role check error:', error);
         setIsAdmin(false);
       } finally {
-        setLoading(false);
+        if (!initializedRef.current) {
+          initializedRef.current = true;
+          setLoading(false);
+        }
       }
     });
 
