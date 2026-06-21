@@ -158,7 +158,7 @@ export function LoginDialog({
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     try {
-      await signInWithGoogle(mode === 'signup' ? { acceptedTerms: true } : undefined);
+      await signInWithGoogle({ acceptedTerms: true });
       toast.success(mode === 'signup' ? 'Your Google account is ready.' : 'Signed in with Google.');
       handleAuthSuccess();
     } catch (error) {
@@ -342,6 +342,19 @@ export function LoginDialog({
               {googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
               Continue with Google
             </Button>
+            {mode === 'login' ? (
+              <p className="text-center text-xs leading-5 text-muted-foreground">
+                If Google creates a new account, continuing means you agree to the{' '}
+                <Link href="/terms" target="_blank" className="font-medium text-primary hover:underline">
+                  Terms of Service
+                </Link>{' '}
+                and acknowledge the{' '}
+                <Link href="/privacy" target="_blank" className="font-medium text-primary hover:underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+            ) : null}
           </>
         ) : null}
 

@@ -4,7 +4,6 @@ import {
   GoogleAuthProvider,
   User,
   createUserWithEmailAndPassword,
-  deleteUser,
   getAdditionalUserInfo,
   onIdTokenChanged,
   sendEmailVerification,
@@ -296,6 +295,13 @@ async function ensureUserProfile(user: User, agreement?: PolicyAgreement) {
     syncPayload.lastName = nameParts.lastName;
   }
 
+  if (agreement?.acceptedTerms && !currentProfile.termsAcceptedAt) {
+    syncPayload.termsAcceptedAt = serverTimestamp();
+    syncPayload.termsVersion = TERMS_VERSION;
+    syncPayload.privacyPolicyAcknowledgedAt = serverTimestamp();
+    syncPayload.privacyPolicyVersion = PRIVACY_POLICY_VERSION;
+  }
+
   await updateDoc(profileRef, syncPayload);
 
   return {
@@ -483,13 +489,6 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
           googleProvider.setCustomParameters({ prompt: 'select_account' });
           const result = await signInWithPopup(auth, googleProvider as GoogleAuthProvider);
           const isNewUser = getAdditionalUserInfo(result)?.isNewUser === true;
-
-          if (isNewUser && !agreement?.acceptedTerms) {
-            await deleteUser(result.user);
-            throw new Error(
-              'To create a new Google account, choose Create an account and continue from the signup screen.'
-            );
-          }
 
           await result.user.getIdToken(true);
           const ensuredProfile = await ensureUserProfile(result.user, isNewUser ? agreement : undefined);
