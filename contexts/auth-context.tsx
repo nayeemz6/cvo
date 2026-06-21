@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
 
       try {
-        const tokenResult = await getIdTokenResult(currentUser, true);
+        const tokenResult = await getIdTokenResult(currentUser);
         setIsAdmin(
           hasAdminAccess({
             claims: tokenResult.claims,
