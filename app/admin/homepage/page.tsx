@@ -278,11 +278,6 @@ function TestimonialsManager({ config, setConfig, saveSection, saving }: Testimo
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [rating, setRating] = useState(5)
 
-  // Guard clause for undefined config
-  if (!config) {
-    return null
-  }
-
   const form = useForm<TestimonialInput>({
     resolver: zodResolver(testimonialSchema),
     defaultValues: {
@@ -293,6 +288,10 @@ function TestimonialsManager({ config, setConfig, saveSection, saving }: Testimo
       rating: 5,
     },
   })
+
+  if (!config) {
+    return null
+  }
 
   const testimonials = (config?.testimonials?.items || []) as Testimonial[]
 

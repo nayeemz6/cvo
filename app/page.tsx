@@ -271,11 +271,6 @@ export default async function Home() {
     name: 'CVOPTIMIZER',
     url: process.env.NEXT_PUBLIC_SITE_URL,
     description: 'AI-powered CV optimization and ATS checker',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${process.env.NEXT_PUBLIC_SITE_URL}/jobs?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
   }
 
   return (

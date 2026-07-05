@@ -149,11 +149,28 @@ export const contactPageSchema = z.object({
   emailLabel: z.string().min(2, 'Email label is required'),
   emailValue: z.string().email('Invalid email address'),
   emailHelpText: z.string().min(3, 'Email help text is required'),
-  phoneLabel: z.string().min(2, 'Phone label is required'),
-  phoneValue: z.string().min(5, 'Phone value is required'),
-  phoneHelpText: z.string().min(3, 'Phone help text is required'),
+  showPhone: z.boolean().default(false),
+  phoneLabel: z.string().default(''),
+  phoneValue: z.string().default(''),
+  phoneHelpText: z.string().default(''),
   locationLabel: z.string().min(2, 'Location label is required'),
   locationValue: z.string().min(5, 'Location value is required'),
+}).superRefine((data, context) => {
+  if (!data.showPhone) {
+    return
+  }
+
+  if (data.phoneLabel.trim().length < 2) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['phoneLabel'], message: 'Phone label is required' })
+  }
+
+  if (data.phoneValue.trim().length < 5) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['phoneValue'], message: 'Phone value is required' })
+  }
+
+  if (data.phoneHelpText.trim().length < 3) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['phoneHelpText'], message: 'Phone help text is required' })
+  }
 });
 
 export type ContactPageInput = z.infer<typeof contactPageSchema>;

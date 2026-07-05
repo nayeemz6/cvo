@@ -506,7 +506,7 @@ export default function ProfilePage() {
     return () => {
       active = false;
     };
-  }, [availableTemplates, selectedCvId, selectedCvTemplate]);
+  }, [availableTemplates, selectedCvId, selectedCvTemplate, user?.uid]);
 
   useEffect(() => {
     setSelectedCvTemplate((current) => normalizeCvTemplateId(current, availableTemplates));

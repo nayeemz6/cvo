@@ -1,6 +1,9 @@
 import { MetadataRoute } from 'next';
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server';
 import { getBuiltInPageVisibility } from '@/lib/page-visibility';
+import { mapManualJobRecord } from '@/lib/manual-jobs';
+
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://cvoptimizer.com';
@@ -17,7 +20,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     builtInVisibility.home !== false
       ? {
           url: `${baseUrl}`,
-          lastModified: new Date(),
           changeFrequency: 'daily',
           priority: 1,
         }
@@ -25,7 +27,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     builtInVisibility.cvoptimizer !== false
       ? {
           url: `${baseUrl}/cvoptimizer`,
-          lastModified: new Date(),
           changeFrequency: 'weekly',
           priority: 0.9,
         }
@@ -33,7 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     builtInVisibility['ats-checker'] !== false
       ? {
           url: `${baseUrl}/ats-checker`,
-          lastModified: new Date(),
           changeFrequency: 'weekly',
           priority: 0.8,
         }
@@ -41,7 +41,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     builtInVisibility.jobs !== false
       ? {
           url: `${baseUrl}/jobs`,
-          lastModified: new Date(),
           changeFrequency: 'daily',
           priority: 0.9,
         }
@@ -49,7 +48,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     builtInVisibility.blog !== false
       ? {
           url: `${baseUrl}/blog`,
-          lastModified: new Date(),
           changeFrequency: 'daily',
           priority: 0.8,
         }
@@ -57,7 +55,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     builtInVisibility.about !== false
       ? {
           url: `${baseUrl}/about`,
-          lastModified: new Date(),
           changeFrequency: 'monthly',
           priority: 0.5,
         }
@@ -65,7 +62,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     builtInVisibility.contact !== false
       ? {
           url: `${baseUrl}/contact`,
-          lastModified: new Date(),
           changeFrequency: 'monthly',
           priority: 0.5,
         }
@@ -78,12 +74,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Dynamic routes from jobs
     const jobsSnapshot = builtInVisibility.jobs !== false ? await db.collection('jobs').get() : null;
     const jobRoutes: MetadataRoute.Sitemap = jobsSnapshot
-      ? jobsSnapshot.docs.map((doc) => ({
-          url: `${baseUrl}/jobs/${doc.data().slug}`,
-          lastModified: doc.data().updatedAt?.toDate?.() || new Date(),
-          changeFrequency: 'weekly' as const,
-          priority: 0.7,
-        }))
+      ? jobsSnapshot.docs
+          .map((doc) => mapManualJobRecord(doc.id, doc.data() as Record<string, unknown>))
+          .filter((job) => job.status === 'published' && Boolean(job.slug))
+          .map((job) => ({
+            url: `${baseUrl}/jobs/${job.slug}`,
+            ...(job.updatedAt || job.publishedAt || job.createdAt
+              ? { lastModified: new Date(job.updatedAt || job.publishedAt || job.createdAt!) }
+              : {}),
+            changeFrequency: 'weekly' as const,
+            priority: 0.7,
+          }))
       : [];
 
     // Dynamic routes from blogs
@@ -93,7 +94,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           .filter((doc) => doc.data().status !== 'draft')
           .map((doc) => ({
             url: `${baseUrl}/blog/${doc.data().slug}`,
-            lastModified: doc.data().updatedAt?.toDate?.() || new Date(),
+            ...(doc.data().updatedAt?.toDate?.() || doc.data().createdAt?.toDate?.()
+              ? { lastModified: doc.data().updatedAt?.toDate?.() || doc.data().createdAt?.toDate?.() }
+              : {}),
             changeFrequency: 'weekly' as const,
             priority: 0.6,
           }))
@@ -109,7 +112,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
         return {
           url: `${baseUrl}${path}`,
-          lastModified: page.updatedAt?.toDate?.() || new Date(),
+          ...(page.updatedAt?.toDate?.() ? { lastModified: page.updatedAt.toDate() } : {}),
           changeFrequency: 'monthly' as const,
           priority: slug === 'privacy' || slug === 'terms' ? 0.3 : 0.5,
         }

@@ -45,6 +45,7 @@ const defaultContactContent: ContactPageInput = {
   emailLabel: 'Email',
   emailValue: 'support@cvoptimizer.com',
   emailHelpText: "We'll respond within 24 hours",
+  showPhone: false,
   phoneLabel: 'Phone',
   phoneValue: '+1 (800) 555-1234',
   phoneHelpText: 'Mon-Fri, 9am-5pm EST',

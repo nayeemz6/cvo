@@ -10,61 +10,29 @@ import { Toaster } from '@/components/ui/sonner'
 import { PremiumProvider } from '@/lib/premium-context'
 import { UserAuthProvider } from '@/lib/user-auth-context'
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
+import { parseSafeHeadMarkup } from '@/lib/integration-markup'
 import './globals.css'
 
 const googleAnalyticsId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2WEQ8CNZNT'
 
-function parseHtmlAttributes(input: string) {
-  const attributes: Record<string, string | boolean> = {}
-  const attributePattern = /([:@\w-]+)(?:=(["'])(.*?)\2)?/g
-
-  for (const match of input.matchAll(attributePattern)) {
-    const [, rawName, , rawValue] = match
-
-    if (!rawName) {
-      continue
-    }
-
-    const normalizedName = rawName === 'class' ? 'className' : rawName
-    attributes[normalizedName] = rawValue ?? true
-  }
-
-  return attributes
-}
-
-function renderConfigMarkup(markup: string, scope: 'head' | 'body'): ReactNode[] {
+function renderConfigMarkup(markup: string): ReactNode[] {
   if (!markup.trim()) {
     return []
   }
 
-  const nodes: ReactNode[] = []
-  const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi
-  const metaPattern = /<meta\b([^>]*)\/?>/gi
-  const linkPattern = /<link\b([^>]*)\/?>/gi
-  const noscriptPattern = /<noscript\b([^>]*)>([\s\S]*?)<\/noscript>/gi
-
-  for (const [index, match] of Array.from(markup.matchAll(scriptPattern)).entries()) {
-    const attributes = parseHtmlAttributes(match[1] || '')
-    nodes.push(<script key={`${scope}-script-${index}`} {...attributes} dangerouslySetInnerHTML={{ __html: match[2] || '' }} />)
-  }
-
-  if (scope === 'head') {
-    for (const [index, match] of Array.from(markup.matchAll(metaPattern)).entries()) {
-      nodes.push(<meta key={`${scope}-meta-${index}`} {...parseHtmlAttributes(match[1] || '')} />)
-    }
-
-    for (const [index, match] of Array.from(markup.matchAll(linkPattern)).entries()) {
-      nodes.push(<link key={`${scope}-link-${index}`} {...parseHtmlAttributes(match[1] || '')} />)
-    }
-  }
-
-  if (scope === 'body') {
-    for (const [index, match] of Array.from(markup.matchAll(noscriptPattern)).entries()) {
-      nodes.push(<noscript key={`${scope}-noscript-${index}`} dangerouslySetInnerHTML={{ __html: match[2] || '' }} />)
-    }
-  }
-
-  return nodes
+  return parseSafeHeadMarkup(markup).nodes.map((node, index) =>
+    node.type === 'script' ? (
+      <script
+        key={`head-script-${index}`}
+        src={node.src}
+        async={node.async}
+        defer={node.defer}
+        crossOrigin={node.crossOrigin}
+      />
+    ) : (
+      <meta key={`head-meta-${index}`} name={node.name} content={node.content} />
+    )
+  )
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -131,18 +99,15 @@ export const viewport = {
 const getLayoutSiteConfig = unstable_cache(async () => {
   try {
     const db = getFirebaseAdminDb()
-    const [headSnapshot, bodySnapshot, adsenseSnapshot] = await Promise.all([
+    const [headSnapshot, adsenseSnapshot] = await Promise.all([
       db.collection('site_config').doc('head_scripts').get(),
-      db.collection('site_config').doc('body_start_scripts').get(),
       db.collection('site_config').doc('adsense').get(),
     ])
     const headData = headSnapshot.exists ? headSnapshot.data() : null
-    const bodyData = bodySnapshot.exists ? bodySnapshot.data() : null
     const adsenseData = adsenseSnapshot.exists ? adsenseSnapshot.data() : null
 
     return {
       headScripts: (headData?.code as string | undefined) || '',
-      bodyScripts: (bodyData?.code as string | undefined) || '',
       adsenseId: (adsenseData?.publisherId as string | undefined) || '',
     }
   } catch (error) {
@@ -150,7 +115,6 @@ const getLayoutSiteConfig = unstable_cache(async () => {
 
     return {
       headScripts: '',
-      bodyScripts: '',
       adsenseId: '',
     }
   }
@@ -161,10 +125,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const { headScripts, bodyScripts, adsenseId } = await getLayoutSiteConfig()
+  const { headScripts, adsenseId } = await getLayoutSiteConfig()
   const seo = await getSiteSeoConfig()
-  const headScriptNodes = renderConfigMarkup(headScripts, 'head')
-  const bodyScriptNodes = renderConfigMarkup(bodyScripts, 'body')
+  const headScriptNodes = renderConfigMarkup(headScripts)
   const organizationJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -190,7 +153,6 @@ export default async function RootLayout({
         ) : null}
       </head>
       <body className="font-sans antialiased">
-        {bodyScriptNodes}
         <ThemeProvider attribute="class" defaultTheme="light" forcedTheme="light" enableSystem={false} disableTransitionOnChange>
           <UserAuthProvider>
             <PremiumProvider>

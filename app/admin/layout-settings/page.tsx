@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
 import { Plus, Trash2 } from 'lucide-react'
+import { parseSafeHeadMarkup, validateBodyIntegrationMarkup } from '@/lib/integration-markup'
 
 interface SocialLinks {
   linkedin: string
@@ -208,6 +209,12 @@ export default function LayoutSettingsPage() {
   }
 
   const saveHeadScripts = async () => {
+    const validation = parseSafeHeadMarkup(headScripts)
+    if (validation.errors.length > 0) {
+      toast.error(validation.errors[0])
+      return
+    }
+
     setSavingHead(true)
     try {
       await setDoc(doc(db, 'site_config', 'head_scripts'), { code: headScripts, updatedAt: Timestamp.now() })
@@ -221,6 +228,12 @@ export default function LayoutSettingsPage() {
   }
 
   const saveBodyScripts = async () => {
+    const validationErrors = validateBodyIntegrationMarkup(bodyScripts)
+    if (validationErrors.length > 0) {
+      toast.error(validationErrors[0])
+      return
+    }
+
     setSavingBody(true)
     try {
       await setDoc(doc(db, 'site_config', 'body_start_scripts'), { code: bodyScripts, updatedAt: Timestamp.now() })
@@ -347,7 +360,7 @@ export default function LayoutSettingsPage() {
         <div>
           <h2 className="mb-2 text-xl font-semibold">Header Scripts & Verification Codes</h2>
           <p className="text-sm text-muted-foreground">
-            Inject HTML, meta tags, or scripts into the head of every page.
+            Add approved external Google scripts or site-verification meta tags. Inline JavaScript and unknown hosts are blocked.
           </p>
         </div>
 
@@ -365,7 +378,9 @@ export default function LayoutSettingsPage() {
       <Card className="space-y-4 p-6">
         <div>
           <h2 className="mb-2 text-xl font-semibold">Body Start Scripts</h2>
-          <p className="text-sm text-muted-foreground">Scripts injected immediately after body opens.</p>
+          <p className="text-sm text-muted-foreground">
+            Body HTML injection is disabled for security. Clear this field before saving.
+          </p>
         </div>
 
         <Textarea

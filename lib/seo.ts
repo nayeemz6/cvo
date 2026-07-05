@@ -136,13 +136,6 @@ export function generateJsonLd(type: string, data: any) {
           },
         },
         employmentType: data.jobType,
-        baseSalary: data.salary
-          ? {
-              '@type': 'PriceSpecification',
-              priceCurrency: 'USD',
-              price: data.salary,
-            }
-          : undefined,
       };
 
     case 'blogPost':

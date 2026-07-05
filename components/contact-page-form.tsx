@@ -8,6 +8,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getErrorMessage } from '@/lib/api-utils';
 import { contactPageSchema, type ContactPageInput } from '@/lib/schemas';
+import { Switch } from '@/components/ui/switch';
 
 interface ContactPageFormProps {
   initialData: ContactPageInput;
@@ -22,6 +23,8 @@ export function ContactPageForm({ initialData }: ContactPageFormProps) {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<ContactPageInput>({
     resolver: zodResolver(contactPageSchema),
@@ -31,6 +34,8 @@ export function ContactPageForm({ initialData }: ContactPageFormProps) {
   useEffect(() => {
     reset(initialData);
   }, [initialData, reset]);
+
+  const showPhone = watch('showPhone');
 
   const onSubmit = async (data: ContactPageInput) => {
     setIsSubmitting(true);
@@ -88,7 +93,19 @@ export function ContactPageForm({ initialData }: ContactPageFormProps) {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {fields.map((field) => {
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4 lg:col-span-2">
+          <div>
+            <p className="text-sm font-medium text-foreground">Show phone card</p>
+            <p className="text-xs text-muted-foreground">Display the public phone number on the Contact page.</p>
+          </div>
+          <Switch
+            checked={showPhone}
+            onCheckedChange={(checked) => setValue('showPhone', checked, { shouldDirty: true, shouldValidate: true })}
+            aria-label="Show phone card"
+          />
+        </div>
+
+        {fields.filter((field) => showPhone || !field.name.startsWith('phone')).map((field) => {
           const fieldError = errors[field.name];
           const isTextarea = Boolean(field.rows);
 

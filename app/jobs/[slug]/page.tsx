@@ -154,21 +154,6 @@ export default async function JobDetailPage({ params }: { params: Promise<{ slug
           addressLocality: job.location,
         },
       },
-      applicantLocationRequirements: {
-        '@type': 'Country',
-        name: 'United Kingdom',
-      },
-      baseSalary: job.salary
-        ? {
-            '@type': 'MonetaryAmount',
-            currency: 'GBP',
-            value: {
-              '@type': 'QuantitativeValue',
-              value: job.salary,
-              unitText: 'YEAR',
-            },
-          }
-        : undefined,
       directApply: Boolean(job.applyUrl),
       url: jobUrl,
       industry: job.category,
