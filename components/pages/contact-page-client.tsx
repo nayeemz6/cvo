@@ -22,9 +22,9 @@ const defaultContactContent = {
   emailValue: 'support@cvoptimizer.com',
   emailHelpText: "We'll respond within 24 hours",
   showPhone: false,
-  phoneLabel: 'Phone',
-  phoneValue: '+1 (800) 555-1234',
-  phoneHelpText: 'Mon-Fri, 9am-5pm EST',
+  phoneLabel: '',
+  phoneValue: '',
+  phoneHelpText: '',
   locationLabel: 'Location',
   locationValue: 'San Francisco, CA\nUnited States',
 }
