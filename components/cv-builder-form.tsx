@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { doc, getDoc } from 'firebase/firestore'
+import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { Crown, Download, Eye, Loader2, Plus, Save, X } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
@@ -1040,6 +1040,10 @@ function buildPayload(form: UserCVForm): BuildCvRequest {
   return payload
 }
 
+function getFormPayloadFingerprint(form: UserCVForm) {
+  return JSON.stringify(buildPayload(form))
+}
+
 function isUnauthorizedError(error: unknown) {
   const message = getErrorMessage(error).toLowerCase()
   return message.includes('status 401') || message.includes('unauthorized')
@@ -1835,6 +1839,7 @@ export function CVBuilderForm() {
   const [availableTemplates, setAvailableTemplates] = useState<CvTemplateOption[]>(DEFAULT_CV_TEMPLATES)
   const [currentStep, setCurrentStep] = useState<BuilderStepId>('defaults')
   const [isSaving, setIsSaving] = useState(false)
+  const [savedPayloadFingerprint, setSavedPayloadFingerprint] = useState<string | null>(null)
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [saveSuccess, setSaveSuccess] = useState('')
@@ -1897,6 +1902,7 @@ export function CVBuilderForm() {
       if (!user) {
         if (active) {
           setSavedDrafts([])
+          setSavedPayloadFingerprint(null)
           setIsLoadingDrafts(false)
         }
         return
@@ -1915,6 +1921,7 @@ export function CVBuilderForm() {
               : normalizedDrafts[0].id
             await loadDraftIntoForm(resolvedCvId, { showSuccess: false, resetStep: false })
           } else {
+            setSavedPayloadFingerprint(null)
             const cachedCvId = getLastBuildCvId(user.uid)
             const fallbackCvIds = [cachedCvId, user.uid].filter(
               (value, index, array): value is string => Boolean(value) && array.indexOf(value) === index
@@ -2086,6 +2093,8 @@ export function CVBuilderForm() {
   const completionPercentage = Math.round(
     (completionChecks.filter((item) => item.complete).length / completionChecks.length) * 100
   )
+  const currentPayloadFingerprint = useMemo(() => getFormPayloadFingerprint(form), [form])
+  const hasUnsavedChanges = !user || savedPayloadFingerprint !== currentPayloadFingerprint
 
   const handleTemplateChange = (value: string) => {
     const nextTemplate = selectableTemplates.find((template) => template.id === value)
@@ -2116,7 +2125,9 @@ export function CVBuilderForm() {
     try {
       const draftRecord = await getBuildCv(cvId)
       const draftDetails = normalizeDraftDetails(cvId, draftRecord, availableTemplates)
-      setForm((current) => normalizeDraftToForm(draftRecord, current, availableTemplates))
+      const loadedForm = normalizeDraftToForm(draftRecord, form, availableTemplates)
+      setForm(loadedForm)
+      setSavedPayloadFingerprint(getFormPayloadFingerprint(loadedForm))
       setSelectedTemplate(draftDetails.templateId)
 
       if (options?.resetStep !== false) {
@@ -2153,6 +2164,7 @@ export function CVBuilderForm() {
     setCurrentCvId(cvId)
     setSelectedDraftId(cvId)
     setLastBuildCvId(user?.uid, cvId)
+    setSavedPayloadFingerprint(getFormPayloadFingerprint(form))
 
     return cvId
   }
@@ -2162,6 +2174,7 @@ export function CVBuilderForm() {
     setCurrentCvId(cvId)
     setSelectedDraftId(cvId)
     setLastBuildCvId(user?.uid, cvId)
+    setSavedPayloadFingerprint(getFormPayloadFingerprint(nextForm))
     setPreviewRefreshVersion((current) => current + 1)
   }
 
@@ -2214,12 +2227,17 @@ export function CVBuilderForm() {
       return
     }
 
+    if (!hasUnsavedChanges) {
+      return
+    }
+
     setIsSaving(true)
     setSaveError('')
     setSaveSuccess('')
     setAiDebugInfo(null)
 
     try {
+      const isCreatingCv = !currentCvId
       const payload = buildPayload(form)
       const response = currentCvId
         ? await replaceBuildCv(currentCvId, payload)
@@ -2252,9 +2270,19 @@ export function CVBuilderForm() {
         } catch {
           setSelectedTemplate(form.templateId)
         }
+
+        if (isCreatingCv && !profile?.hasBuiltCv) {
+          void updateDoc(doc(db, 'users', user.uid), {
+            hasBuiltCv: true,
+            firstCvCreatedAt: serverTimestamp(),
+          }).catch((error) => {
+            console.error('Unable to record first CV creation:', error)
+          })
+        }
       }
 
       setSaveSuccess('CV saved successfully.')
+      setSavedPayloadFingerprint(currentPayloadFingerprint)
     } catch (error) {
       if (isUnauthorizedError(error)) {
         setLoginOpen(true)
@@ -3677,7 +3705,7 @@ export function CVBuilderForm() {
                 Save your CV, choose the template, and preview the backend-generated HTML before downloading.
               </p>
             </div>
-            <Button type="button" onClick={handleSaveDraft} disabled={isSaving}>
+            <Button type="button" onClick={handleSaveDraft} disabled={isSaving || !hasUnsavedChanges}>
               {isSaving ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -3686,7 +3714,7 @@ export function CVBuilderForm() {
                 ) : (
                   <>
                     <Save className="mr-2 h-4 w-4" />
-                    Save CV
+                    {hasUnsavedChanges ? 'Save CV' : 'Saved'}
                   </>
                 )}
               </Button>

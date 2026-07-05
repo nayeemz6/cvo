@@ -43,7 +43,7 @@ export function SiteFAQSection() {
   useEffect(() => {
     const fetchFAQs = async () => {
       try {
-        const response = await fetch('/api/public/faqs', { cache: 'no-store' })
+        const response = await fetch('/api/public/faqs')
 
         if (!response.ok) {
           throw new Error(`Failed to load FAQs: ${response.status}`)

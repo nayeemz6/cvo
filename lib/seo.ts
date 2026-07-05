@@ -1,4 +1,5 @@
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
+import { unstable_cache } from 'next/cache'
 
 export const siteConfig = {
   name: 'CVOPTIMIZER',
@@ -66,7 +67,7 @@ function readUrl(value: unknown, fallback: string) {
   }
 }
 
-export async function getSiteSeoConfig(): Promise<SiteSeoConfig> {
+const getCachedSiteSeoConfig = unstable_cache(async (): Promise<SiteSeoConfig> => {
   try {
     const db = getFirebaseAdminDb()
     const snapshot = await db.collection('site_config').doc('seo').get()
@@ -95,6 +96,10 @@ export async function getSiteSeoConfig(): Promise<SiteSeoConfig> {
     console.error('Error loading site SEO config:', error)
     return defaultSiteSeoConfig
   }
+}, ['site-seo-config'], { revalidate: 60 })
+
+export async function getSiteSeoConfig(): Promise<SiteSeoConfig> {
+  return getCachedSiteSeoConfig()
 }
 
 export function generateJsonLd(type: string, data: any) {

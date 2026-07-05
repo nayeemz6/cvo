@@ -71,7 +71,7 @@ export function FooterDynamic() {
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const response = await fetch('/api/public/footer-config', { cache: 'no-store' })
+        const response = await fetch('/api/public/footer-config')
 
         if (!response.ok) {
           throw new Error(`Failed to load footer config: ${response.status}`)

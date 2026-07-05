@@ -62,6 +62,8 @@ export interface UserProfile {
   bio: string;
   avatarUrl: string;
   wishlistedJobs: string[];
+  hasBuiltCv?: boolean;
+  firstCvCreatedAt?: unknown;
   role: 'user';
   active: boolean;
   isPremium?: boolean;

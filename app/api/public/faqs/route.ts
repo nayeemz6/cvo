@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { unstable_cache } from 'next/cache'
 
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
 
@@ -30,25 +31,26 @@ const fallbackFaqItems = [
   },
 ]
 
-export const dynamic = 'force-dynamic'
+const getCachedFaqItems = unstable_cache(async () => {
+  const snapshot = await getFirebaseAdminDb().collection('faqs').get()
+
+  return snapshot.docs
+    .map((doc) => doc.data() as { question?: string; answer?: string; createdAt?: { toDate?: () => Date } })
+    .filter((item) => item.question && item.answer)
+    .sort((a, b) => {
+      const aTime = a.createdAt?.toDate?.()?.getTime?.() ?? 0
+      const bTime = b.createdAt?.toDate?.()?.getTime?.() ?? 0
+      return bTime - aTime
+    })
+    .map((item) => ({
+      question: item.question as string,
+      answer: item.answer as string,
+    }))
+}, ['public-faq-items'], { revalidate: 60 })
 
 export async function GET() {
   try {
-    const db = getFirebaseAdminDb()
-    const snapshot = await db.collection('faqs').get()
-
-    const items = snapshot.docs
-      .map((doc) => doc.data() as { question?: string; answer?: string; createdAt?: { toDate?: () => Date } })
-      .filter((item) => item.question && item.answer)
-      .sort((a, b) => {
-        const aTime = a.createdAt?.toDate?.()?.getTime?.() ?? 0
-        const bTime = b.createdAt?.toDate?.()?.getTime?.() ?? 0
-        return bTime - aTime
-      })
-      .map((item) => ({
-        question: item.question as string,
-        answer: item.answer as string,
-      }))
+    const items = await getCachedFaqItems()
 
     return NextResponse.json(items.length > 0 ? items : fallbackFaqItems)
   } catch (error) {

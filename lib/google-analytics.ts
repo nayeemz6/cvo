@@ -237,6 +237,8 @@ export async function getVisitorAnalytics(range: VisitorAnalyticsRange = '7d') {
   ])
 
   const trafficSourceMatchers = [
+    { id: 'direct', label: 'Direct', matches: ['(direct)', 'direct'] },
+    { id: 'bing', label: 'Bing Search', matches: ['bing'] },
     { id: 'facebook', label: 'Facebook', matches: ['facebook', 'fb'] },
     { id: 'google', label: 'Google', matches: ['google'] },
     { id: 'x', label: 'X', matches: ['x.com', 't.co', 'twitter', 'x /'] },
@@ -254,6 +256,8 @@ export async function getVisitorAnalytics(range: VisitorAnalyticsRange = '7d') {
     string,
     {
       date: string
+      direct: number
+      bing: number
       facebook: number
       google: number
       x: number
@@ -284,6 +288,8 @@ export async function getVisitorAnalytics(range: VisitorAnalyticsRange = '7d') {
 
     const currentRow = trafficSourcesDailyMap.get(date) || {
       date,
+      direct: 0,
+      bing: 0,
       facebook: 0,
       google: 0,
       x: 0,
@@ -292,7 +298,9 @@ export async function getVisitorAnalytics(range: VisitorAnalyticsRange = '7d') {
       other: 0,
     }
 
-    currentRow[matchedSource.id as 'facebook' | 'google' | 'x' | 'instagram' | 'linkedin' | 'other'] += sessions
+    currentRow[
+      matchedSource.id as 'direct' | 'bing' | 'facebook' | 'google' | 'x' | 'instagram' | 'linkedin' | 'other'
+    ] += sessions
     trafficSourcesDailyMap.set(date, currentRow)
   })
 

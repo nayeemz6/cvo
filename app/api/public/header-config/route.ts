@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { unstable_cache } from 'next/cache'
 
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
 import { getPublicPageVisibilityPayload } from '@/lib/page-visibility'
@@ -9,16 +10,17 @@ const defaultHeaderConfig = {
   ctaLink: '/cvoptimizer',
 }
 
-export const dynamic = 'force-dynamic'
+const getCachedHeaderConfig = unstable_cache(async () => {
+  const snapshot = await getFirebaseAdminDb().collection('site_config').doc('header').get()
+  return snapshot.exists ? snapshot.data() : null
+}, ['public-header-config'], { revalidate: 60 })
 
 export async function GET() {
   try {
-    const db = getFirebaseAdminDb()
-    const [snapshot, pageVisibility] = await Promise.all([
-      db.collection('site_config').doc('header').get(),
+    const [data, pageVisibility] = await Promise.all([
+      getCachedHeaderConfig(),
       getPublicPageVisibilityPayload(),
     ])
-    const data = snapshot.exists ? snapshot.data() : null
 
     return NextResponse.json({
       ...defaultHeaderConfig,

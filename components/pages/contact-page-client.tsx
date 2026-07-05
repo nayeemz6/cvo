@@ -34,6 +34,7 @@ export function ContactPageClient() {
     email: '',
     subject: '',
     message: '',
+    companyWebsite: '',
   })
   const [contactContent, setContactContent] = useState(defaultContactContent)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -90,6 +91,7 @@ export function ContactPageClient() {
         email: '',
         subject: '',
         message: '',
+        companyWebsite: '',
       })
     } catch (error) {
       setSubmitError(getErrorMessage(error) || 'Failed to send your message')
@@ -120,6 +122,21 @@ export function ContactPageClient() {
                   </h2>
 
                   <form onSubmit={handleSubmit} className="space-y-6">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-[10000px] top-auto h-px w-px overflow-hidden"
+                    >
+                      <label htmlFor="contact-company-website">Company website</label>
+                      <Input
+                        id="contact-company-website"
+                        name="companyWebsite"
+                        type="text"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={formData.companyWebsite}
+                        onChange={(e) => setFormData({ ...formData, companyWebsite: e.target.value })}
+                      />
+                    </div>
                     {submitMessage ? (
                       <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm text-foreground">
                         {submitMessage}

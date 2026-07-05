@@ -68,6 +68,8 @@ type VisitorAnalytics = {
   }>
   trafficSourcesDaily: Array<{
     date: string
+    direct: number
+    bing: number
     facebook: number
     google: number
     x: number
@@ -100,6 +102,8 @@ const chartConfig = {
   activeUsers: { label: 'Visitors', color: '#0f7a3a' },
   pageViews: { label: 'Pageviews', color: '#d62828' },
   sessions: { label: 'Sessions', color: '#0f7a3a' },
+  direct: { label: 'Direct', color: '#64748B' },
+  bing: { label: 'Bing Search', color: '#008373' },
   facebook: { label: 'Facebook', color: '#1877F2' },
   google: { label: 'Google', color: '#F4B400' },
   x: { label: 'X', color: '#111111' },
@@ -109,6 +113,8 @@ const chartConfig = {
 } as const
 
 const sourceColorMap: Record<string, string> = {
+  Direct: '#64748B',
+  'Bing Search': '#008373',
   Facebook: '#1877F2',
   Google: '#F4B400',
   X: '#111111',
@@ -586,6 +592,8 @@ export default function AdminDashboard() {
                   <XAxis dataKey="date" tickLine={false} axisLine={false} />
                   <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
                   <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line type="monotone" dataKey="direct" stroke="var(--color-direct)" strokeWidth={3} dot={false} />
+                  <Line type="monotone" dataKey="bing" stroke="var(--color-bing)" strokeWidth={3} dot={false} />
                   <Line type="monotone" dataKey="facebook" stroke="var(--color-facebook)" strokeWidth={3} dot={false} />
                   <Line type="monotone" dataKey="google" stroke="var(--color-google)" strokeWidth={3} dot={false} />
                   <Line type="monotone" dataKey="x" stroke="var(--color-x)" strokeWidth={3} dot={false} />

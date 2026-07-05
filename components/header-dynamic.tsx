@@ -58,7 +58,7 @@ export function HeaderDynamic() {
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const response = await fetch('/api/public/header-config', { cache: 'no-store' })
+        const response = await fetch('/api/public/header-config')
 
         if (!response.ok) {
           throw new Error(`Failed to load header config: ${response.status}`)

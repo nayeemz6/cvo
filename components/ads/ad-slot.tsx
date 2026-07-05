@@ -65,9 +65,7 @@ export function AdSlot({ slotName, className }: AdSlotProps) {
 
     const fetchAd = async () => {
       try {
-        const response = await fetch(`/api/public/ads?slot=${encodeURIComponent(slotName)}`, {
-          cache: 'no-store',
-        })
+        const response = await fetch(`/api/public/ads?slot=${encodeURIComponent(slotName)}`)
 
         if (!response.ok) {
           throw new Error(`Failed to load ad config: ${response.status}`)

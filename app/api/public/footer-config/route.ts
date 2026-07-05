@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { unstable_cache } from 'next/cache'
 
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
 import { getEnabledCustomFooterPages, getPublicPageVisibilityPayload } from '@/lib/page-visibility'
@@ -25,18 +26,18 @@ const defaultConfig = {
   },
 }
 
-export const dynamic = 'force-dynamic'
+const getCachedFooterConfig = unstable_cache(async () => {
+  const snapshot = await getFirebaseAdminDb().collection('site_config').doc('footer').get()
+  return snapshot.exists ? snapshot.data() : null
+}, ['public-footer-config'], { revalidate: 60 })
 
 export async function GET() {
   try {
-    const db = getFirebaseAdminDb()
-    const [configSnapshot, pages, pageVisibility] = await Promise.all([
-      db.collection('site_config').doc('footer').get(),
+    const [configData, pages, pageVisibility] = await Promise.all([
+      getCachedFooterConfig(),
       getEnabledCustomFooterPages(),
       getPublicPageVisibilityPayload(),
     ])
-
-    const configData = configSnapshot.exists ? configSnapshot.data() : null
 
     return NextResponse.json({
       config: {

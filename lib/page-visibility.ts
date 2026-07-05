@@ -1,4 +1,5 @@
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
+import { unstable_cache } from 'next/cache'
 import { BUILT_IN_PAGES, getDefaultBuiltInPageVisibility, type BuiltInPageId, type BuiltInPageVisibility } from '@/lib/page-visibility-config'
 
 type PageVisibilityDocument = {
@@ -13,7 +14,7 @@ type CustomPageRecord = {
   updatedAt?: unknown
 }
 
-export async function getBuiltInPageVisibility(): Promise<BuiltInPageVisibility> {
+const getCachedBuiltInPageVisibility = unstable_cache(async (): Promise<BuiltInPageVisibility> => {
   const defaults = getDefaultBuiltInPageVisibility()
 
   try {
@@ -32,6 +33,10 @@ export async function getBuiltInPageVisibility(): Promise<BuiltInPageVisibility>
     console.error('Failed to load built-in page visibility:', error)
     return defaults
   }
+}, ['built-in-page-visibility'], { revalidate: 60 })
+
+export async function getBuiltInPageVisibility(): Promise<BuiltInPageVisibility> {
+  return getCachedBuiltInPageVisibility()
 }
 
 export async function isBuiltInPageEnabled(pageId: BuiltInPageId) {
@@ -67,7 +72,7 @@ export async function isCustomPageEnabled(slug: string) {
   return page.enabled !== false
 }
 
-export async function getEnabledCustomFooterPages() {
+const getCachedEnabledCustomFooterPages = unstable_cache(async () => {
   const snapshot = await getFirebaseAdminDb().collection('pages').get()
 
   return snapshot.docs
@@ -77,6 +82,10 @@ export async function getEnabledCustomFooterPages() {
     }))
     .filter((page) => page.title && page.slug && page.enabled !== false)
     .sort((a, b) => String(a.title).localeCompare(String(b.title)))
+}, ['enabled-custom-footer-pages'], { revalidate: 60 })
+
+export async function getEnabledCustomFooterPages() {
+  return getCachedEnabledCustomFooterPages()
 }
 
 export async function getPublicPageVisibilityPayload() {

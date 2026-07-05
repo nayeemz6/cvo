@@ -27,6 +27,13 @@ import {
 } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   Pagination,
   PaginationContent,
   PaginationItem,
@@ -65,6 +72,8 @@ interface UserRecord {
   bio?: string;
   avatarUrl?: string;
   wishlistedJobs?: string[];
+  hasBuiltCv?: boolean;
+  firstCvCreatedAt?: any;
   active?: boolean;
   isPremium?: boolean;
   premiumSince?: any;
@@ -156,6 +165,7 @@ export default function AdminUsersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'premium'>('all');
   const [platformFilter, setPlatformFilter] = useState<'all' | 'web' | 'mobile' | 'unknown'>('all');
+  const [cvFilter, setCvFilter] = useState<'all' | 'created' | 'not-recorded'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<UserRecord | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
@@ -214,10 +224,14 @@ export default function AdminUsersPage() {
 
       const normalizedDeviceType = normalizeDeviceType(user.deviceType);
       const matchesPlatform = platformFilter === 'all' || normalizedDeviceType === platformFilter;
+      const matchesCvStatus =
+        cvFilter === 'all' ||
+        (cvFilter === 'created' && user.hasBuiltCv === true) ||
+        (cvFilter === 'not-recorded' && user.hasBuiltCv !== true);
 
-      return matchesSearch && matchesStatus && matchesPlatform;
+      return matchesSearch && matchesStatus && matchesPlatform && matchesCvStatus;
     });
-  }, [platformFilter, searchTerm, statusFilter, users]);
+  }, [cvFilter, platformFilter, searchTerm, statusFilter, users]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ITEMS_PER_PAGE));
   const paginatedUsers = filteredUsers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -488,30 +502,53 @@ export default function AdminUsersPage() {
           </div>
         </div>
 
-        <div className="mb-5 flex flex-col gap-2 rounded-xl border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-5 grid gap-3 rounded-xl border border-border bg-muted/30 p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div>
             <p className="text-sm font-medium text-foreground">Platform</p>
             <p className="text-xs text-muted-foreground">Filter users by the app they signed in from.</p>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
-            {[
-              { value: 'all', label: 'All Platforms' },
-              { value: 'web', label: 'Web' },
-              { value: 'mobile', label: 'Mobile' },
-              { value: 'unknown', label: 'Unknown' },
-            ].map((item) => (
-              <Button
-                key={item.value}
-                variant={platformFilter === item.value ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => {
-                  setPlatformFilter(item.value as typeof platformFilter);
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-end">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+              {[
+                { value: 'all', label: 'All Platforms' },
+                { value: 'web', label: 'Web' },
+                { value: 'mobile', label: 'Mobile' },
+                { value: 'unknown', label: 'Unknown' },
+              ].map((item) => (
+                <Button
+                  key={item.value}
+                  variant={platformFilter === item.value ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => {
+                    setPlatformFilter(item.value as typeof platformFilter);
+                    setCurrentPage(1);
+                  }}
+                >
+                  {item.label}
+                </Button>
+              ))}
+            </div>
+            <div className="min-w-48">
+              <label htmlFor="cv-status-filter" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                Build CV status
+              </label>
+              <Select
+                value={cvFilter}
+                onValueChange={(value: typeof cvFilter) => {
+                  setCvFilter(value);
                   setCurrentPage(1);
                 }}
               >
-                {item.label}
-              </Button>
-            ))}
+                <SelectTrigger id="cv-status-filter" className="w-full bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All CV statuses</SelectItem>
+                  <SelectItem value="created">Created CV</SelectItem>
+                  <SelectItem value="not-recorded">Not recorded</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 
@@ -580,6 +617,10 @@ export default function AdminUsersPage() {
                             <p className="mt-1 font-medium">{userRecord.wishlistedJobs?.length || 0}</p>
                           </div>
                           <div className="rounded-xl bg-muted/40 p-3">
+                            <p className="text-xs text-muted-foreground">Built CV</p>
+                            <p className="mt-1 font-medium">{userRecord.hasBuiltCv ? 'Yes' : 'Not recorded'}</p>
+                          </div>
+                          <div className="rounded-xl bg-muted/40 p-3">
                             <p className="text-xs text-muted-foreground">Location</p>
                             <p className="mt-1 font-medium">{userRecord.location || 'N/A'}</p>
                           </div>
@@ -630,6 +671,7 @@ export default function AdminUsersPage() {
                         <TableHead>Last Login</TableHead>
                         <TableHead>Device</TableHead>
                         <TableHead>Saved Jobs</TableHead>
+                        <TableHead>Built CV</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
@@ -667,6 +709,11 @@ export default function AdminUsersPage() {
                             <TableCell>{formatDate(userRecord.lastLoginAt)}</TableCell>
                             <TableCell>{renderDeviceType(userRecord.deviceType)}</TableCell>
                             <TableCell>{userRecord.wishlistedJobs?.length || 0}</TableCell>
+                            <TableCell>
+                              <Badge variant={userRecord.hasBuiltCv ? 'outline' : 'secondary'}>
+                                {userRecord.hasBuiltCv ? 'Yes' : 'Not recorded'}
+                              </Badge>
+                            </TableCell>
                             <TableCell>
                               <div className="flex flex-wrap gap-2">
                                 <Badge variant={userRecord.active === false ? 'destructive' : 'outline'}>
@@ -843,6 +890,22 @@ export default function AdminUsersPage() {
                         Grant Premium Access
                       </Button>
                     )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold">Build CV</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {selectedUser.hasBuiltCv
+                          ? `First CV recorded ${formatDate(selectedUser.firstCvCreatedAt)}`
+                          : 'No CV creation has been recorded for this user yet.'}
+                      </p>
+                    </div>
+                    <Badge variant={selectedUser.hasBuiltCv ? 'outline' : 'secondary'}>
+                      {selectedUser.hasBuiltCv ? 'Created' : 'Not recorded'}
+                    </Badge>
                   </div>
                 </div>
 

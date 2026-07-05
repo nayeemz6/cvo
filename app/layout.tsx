@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import Script from 'next/script'
+import { unstable_cache } from 'next/cache'
 import { Analytics } from '@vercel/analytics/next'
 import { getSiteSeoConfig, siteConfig } from '@/lib/seo'
 import { SiteShell } from '@/components/site-shell'
@@ -127,7 +128,7 @@ export const viewport = {
   userScalable: true,
 }
 
-async function getLayoutSiteConfig() {
+const getLayoutSiteConfig = unstable_cache(async () => {
   try {
     const db = getFirebaseAdminDb()
     const [headSnapshot, bodySnapshot, adsenseSnapshot] = await Promise.all([
@@ -153,7 +154,7 @@ async function getLayoutSiteConfig() {
       adsenseId: '',
     }
   }
-}
+}, ['layout-site-config'], { revalidate: 60 })
 
 export default async function RootLayout({
   children,
