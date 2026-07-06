@@ -25,7 +25,7 @@ const defaultAboutContent: AboutPageInput = {
     'We built the platform to give job seekers a better way to prepare, improve, and present themselves with confidence.',
   storyParagraphThree:
     'Today, we continue to refine the experience so more people can move faster, write better applications, and land better opportunities.',
-  ctaTitle: 'Join Thousands of Job Seekers',
+  ctaTitle: 'Start Improving Your CV',
   ctaText:
     'Start improving your CV today and take the next step toward better job opportunities with more confidence.',
   ctaButtonText: 'Get Started for Free',

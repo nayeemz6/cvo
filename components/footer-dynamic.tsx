@@ -45,7 +45,7 @@ interface BuiltInVisibility {
 
 const defaultConfig: SiteConfig = {
   companyName: 'CVOPTIMIZER',
-  companyDescription: 'Optimize your CV and land your dream job.',
+  companyDescription: 'Tools for CV optimization, ATS checks, CV building, and tailored cover letters.',
   copyrightYear: new Date().getFullYear(),
   poweredByName: '',
   poweredByUrl: '',

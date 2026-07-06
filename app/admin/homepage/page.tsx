@@ -741,8 +741,8 @@ const defaultHomepageConfig: HomepageConfig = {
   },
   cta: {
     visible: true,
-    heading: 'Ready to Land Your Dream Job?',
-    subheading: 'Join thousands of job seekers who optimized their CV and got hired faster.',
+    heading: 'Ready to Improve Your CV?',
+    subheading: 'Check your CV against a target job and make evidence-based improvements.',
     primaryBtnText: 'Optimize My CV Free',
     primaryBtnLink: '/cvoptimizer',
     secondaryBtnText: 'Check ATS Score',
@@ -773,9 +773,9 @@ const defaultHomepageConfig: HomepageConfig = {
     viewAllLink: '/jobs',
   },
   testimonials: {
-    visible: true,
-    heading: 'Trusted by Job Seekers Worldwide',
-    subheading: 'See how CVOPTIMIZER has helped thousands land their dream roles.',
+    visible: false,
+    heading: 'User Feedback',
+    subheading: 'Feedback from people who use CVOPTIMIZER.',
     items: [],
   },
 }
@@ -1097,7 +1097,7 @@ export default function AdminHomepage() {
                 <Input
                   value={stat.value}
                   onChange={(e) => updateArrayItem('stats', idx, 'value', e.target.value)}
-                  placeholder="e.g., 10,000+"
+                  placeholder="e.g., Free daily checks"
                 />
               </div>
               <div>
@@ -1105,7 +1105,7 @@ export default function AdminHomepage() {
                 <Input
                   value={stat.label}
                   onChange={(e) => updateArrayItem('stats', idx, 'label', e.target.value)}
-                  placeholder="e.g., CVs Optimized"
+                  placeholder="e.g., No card required"
                 />
               </div>
             </div>

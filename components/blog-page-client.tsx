@@ -95,7 +95,7 @@ export function BlogPageClient() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <h1 className="font-serif text-4xl font-bold text-foreground mb-2">Career Insights & Tips</h1>
             <p className="text-lg text-muted-foreground">
-              Expert advice to help you optimize your CV, pass ATS systems, and land your dream job.
+              Practical guidance for improving CV content, ATS compatibility, and job applications.
             </p>
           </div>
         </section>

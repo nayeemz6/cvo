@@ -168,8 +168,8 @@ const defaultConfig: HomepageConfig = {
   },
   howItWorks: {
     visible: true,
-    heading: 'Get Hired in 3 Simple Steps',
-    subheading: 'Our streamlined process gets you interview-ready fast',
+    heading: 'Improve Your CV in 3 Simple Steps',
+    subheading: 'Review your CV against a target role and make focused improvements.',
     steps: [
       {
         number: '01',
@@ -183,44 +183,16 @@ const defaultConfig: HomepageConfig = {
       },
       {
         number: '03',
-        title: 'Apply with Confidence',
-        description: 'Download your optimized CV and start landing interviews immediately.',
+        title: 'Review and Download',
+        description: 'Review the suggested changes, choose a template, and download your updated CV.',
       },
     ],
   },
   testimonials: {
-    visible: true,
-    heading: 'Trusted by Job Seekers Worldwide',
-    subheading: 'See how CVOPTIMIZER has helped thousands land their dream roles.',
-    items: [
-      {
-        id: 'testimonial-1',
-        order: 1,
-        initials: 'SC',
-        name: 'Sarah Chen',
-        role: 'Software Engineer',
-        review: 'CVOPTIMIZER helped me get past ATS systems. I landed 3 interviews in 2 weeks!',
-        rating: 5,
-      },
-      {
-        id: 'testimonial-2',
-        order: 2,
-        initials: 'MJ',
-        name: 'Marcus Johnson',
-        role: 'Product Manager',
-        review: 'The ATS score feature is a game-changer. I optimized my CV once and it worked everywhere.',
-        rating: 5,
-      },
-      {
-        id: 'testimonial-3',
-        order: 3,
-        initials: 'ER',
-        name: 'Elena Rodriguez',
-        role: 'Marketing Specialist',
-        review: 'I was applying for months with no responses. After using CVOPTIMIZER, I got my dream job!',
-        rating: 5,
-      },
-    ],
+    visible: false,
+    heading: 'User Feedback',
+    subheading: 'Feedback from people who use CVOPTIMIZER.',
+    items: [],
   },
   blogs: {
     visible: true,
@@ -248,8 +220,8 @@ const defaultConfig: HomepageConfig = {
   },
   cta: {
     visible: true,
-    heading: 'Ready to Land Your Dream Job?',
-    subheading: 'Join thousands of job seekers who optimized their CV and got hired faster.',
+    heading: 'Ready to Improve Your CV?',
+    subheading: 'Check your CV against a target job and make evidence-based improvements.',
     primaryBtnText: 'Optimize My CV Free',
     primaryBtnLink: '/cvoptimizer',
     secondaryBtnText: 'Check ATS Score',

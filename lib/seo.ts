@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache'
 
 export const siteConfig = {
   name: 'CVOPTIMIZER',
-  description: 'Land Your Dream Job with AI-Powered CV Optimization',
+  description: 'CV optimization, ATS checking, CV building, and cover letter tools for job applications.',
   url: process.env.NEXT_PUBLIC_SITE_URL || 'https://cvoptimizer.com',
   ogImage: '/og-image.png',
   links: {
@@ -26,14 +26,14 @@ export interface SiteSeoConfig {
 
 export const defaultSiteSeoConfig: SiteSeoConfig = {
   siteName: siteConfig.name,
-  siteTitle: 'CVOPTIMIZER - AI-Powered CV Optimization & ATS Checker',
+  siteTitle: 'CVOPTIMIZER - CV Optimizer, ATS Checker & CV Builder',
   siteDescription:
-    'Optimize your CV with AI, beat ATS systems, and land more interviews. Free CV optimizer and ATS checker trusted by job seekers.',
-  keywords: ['CV optimizer', 'ATS checker', 'resume optimization', 'job search', 'CV builder'],
+    'Optimize your CV for a target job, check ATS compatibility, build a professional CV, and create tailored cover letters with CVOPTIMIZER.',
+  keywords: ['CV optimizer', 'ATS checker', 'CV builder', 'cover letter generator', 'resume checker'],
   canonicalUrl: siteConfig.url,
-  socialTitle: 'CVOPTIMIZER - AI-Powered CV Optimization',
+  socialTitle: 'CVOPTIMIZER - Smarter CV and ATS Tools',
   socialDescription:
-    'Optimize your CV, check ATS compatibility, build professional resumes, and create stronger job applications with CVOPTIMIZER.',
+    'Optimize an existing CV, check job-description alignment, build a new CV, and create tailored cover letters.',
   socialImage: siteConfig.ogImage,
   twitterCard: 'summary_large_image',
 }
@@ -169,8 +169,8 @@ export function generateJsonLd(type: string, data: any) {
 
 export const metadataConfig = {
   home: {
-    title: 'CVOPTIMIZER - Land Your Dream Job with AI-Powered CV Optimization',
-    description: 'Optimize your CV for ATS, check compatibility, and discover job opportunities. Trusted by 10,000+ job seekers worldwide.',
+    title: 'CVOPTIMIZER - CV Optimizer, ATS Checker & CV Builder',
+    description: 'Optimize your CV for a target job, check ATS compatibility, build a professional CV, and create tailored cover letters.',
   },
   cvoptimizer: {
     title: 'CV Optimizer - AI-Powered Resume Enhancement | CVOPTIMIZER',

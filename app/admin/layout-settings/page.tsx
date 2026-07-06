@@ -70,14 +70,14 @@ export default function LayoutSettingsPage() {
   const [adsenseId, setAdsenseId] = useState('')
   const [siteSeoData, setSiteSeoData] = useState<SiteSeoData>({
     siteName: 'CVOPTIMIZER',
-    siteTitle: 'CVOPTIMIZER - AI-Powered CV Optimization & ATS Checker',
+    siteTitle: 'CVOPTIMIZER - CV Optimizer, ATS Checker & CV Builder',
     siteDescription:
-      'Optimize your CV with AI, beat ATS systems, and land more interviews. Free CV optimizer and ATS checker trusted by job seekers.',
-    keywords: 'CV optimizer, ATS checker, resume optimization, job search, CV builder',
+      'Optimize your CV for a target job, check ATS compatibility, build a professional CV, and create tailored cover letters with CVOPTIMIZER.',
+    keywords: 'CV optimizer, ATS checker, CV builder, cover letter generator, resume checker',
     canonicalUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://cvoptimizer.com',
-    socialTitle: 'CVOPTIMIZER - AI-Powered CV Optimization',
+    socialTitle: 'CVOPTIMIZER - Smarter CV and ATS Tools',
     socialDescription:
-      'Optimize your CV, check ATS compatibility, build professional resumes, and create stronger job applications with CVOPTIMIZER.',
+      'Optimize an existing CV, check job-description alignment, build a new CV, and create tailored cover letters.',
     socialImage: '/og-image.png',
     twitterCard: 'summary_large_image',
   })
