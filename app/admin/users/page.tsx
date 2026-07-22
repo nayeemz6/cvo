@@ -81,6 +81,18 @@ interface UserRecord {
   premiumInterval?: 'monthly' | 'yearly' | null;
   createdAt?: any;
   lastLoginAt?: any;
+  toolUsage?: {
+    cvOptimizer?: ToolUsageRecord;
+    atsChecker?: ToolUsageRecord;
+    coverLetter?: ToolUsageRecord;
+  };
+}
+
+interface ToolUsageRecord {
+  date?: string;
+  count?: number;
+  totalUses?: number;
+  lastUsedAt?: any;
 }
 
 interface JobPreview {
@@ -158,6 +170,26 @@ function isProtectedUser(userRecord: UserRecord) {
   return isProtectedAdminAccount(userRecord.email)
 }
 
+function getToolUseCount(userRecord: UserRecord, tool: 'cvOptimizer' | 'coverLetter') {
+  const usage = userRecord.toolUsage?.[tool];
+  const lifetimeTotal = Number(usage?.totalUses);
+
+  if (Number.isFinite(lifetimeTotal) && lifetimeTotal > 0) {
+    return lifetimeTotal;
+  }
+
+  const legacyDailyCount = Number(usage?.count);
+  return Number.isFinite(legacyDailyCount) && legacyDailyCount > 0 ? legacyDailyCount : 0;
+}
+
+function hasUsedTool(userRecord: UserRecord, tool: 'cvOptimizer' | 'coverLetter') {
+  return getToolUseCount(userRecord, tool) > 0;
+}
+
+function formatToolUseCount(count: number) {
+  return `${count} ${count === 1 ? 'use' : 'uses'}`;
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [jobsMap, setJobsMap] = useState<Record<string, JobPreview>>({});
@@ -166,6 +198,7 @@ export default function AdminUsersPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'premium'>('all');
   const [platformFilter, setPlatformFilter] = useState<'all' | 'web' | 'mobile' | 'unknown'>('all');
   const [cvFilter, setCvFilter] = useState<'all' | 'created' | 'not-recorded'>('all');
+  const [toolFilter, setToolFilter] = useState<'all' | 'cvOptimizer' | 'coverLetter' | 'both' | 'none'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<UserRecord | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
@@ -228,10 +261,18 @@ export default function AdminUsersPage() {
         cvFilter === 'all' ||
         (cvFilter === 'created' && user.hasBuiltCv === true) ||
         (cvFilter === 'not-recorded' && user.hasBuiltCv !== true);
+      const usedCvOptimizer = hasUsedTool(user, 'cvOptimizer');
+      const usedCoverLetter = hasUsedTool(user, 'coverLetter');
+      const matchesToolUsage =
+        toolFilter === 'all' ||
+        (toolFilter === 'cvOptimizer' && usedCvOptimizer) ||
+        (toolFilter === 'coverLetter' && usedCoverLetter) ||
+        (toolFilter === 'both' && usedCvOptimizer && usedCoverLetter) ||
+        (toolFilter === 'none' && !usedCvOptimizer && !usedCoverLetter);
 
-      return matchesSearch && matchesStatus && matchesPlatform && matchesCvStatus;
+      return matchesSearch && matchesStatus && matchesPlatform && matchesCvStatus && matchesToolUsage;
     });
-  }, [cvFilter, platformFilter, searchTerm, statusFilter, users]);
+  }, [cvFilter, platformFilter, searchTerm, statusFilter, toolFilter, users]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ITEMS_PER_PAGE));
   const paginatedUsers = filteredUsers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -549,6 +590,29 @@ export default function AdminUsersPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="min-w-52">
+              <label htmlFor="tool-usage-filter" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                Tool activity
+              </label>
+              <Select
+                value={toolFilter}
+                onValueChange={(value: typeof toolFilter) => {
+                  setToolFilter(value);
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger id="tool-usage-filter" className="w-full bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All tool activity</SelectItem>
+                  <SelectItem value="cvOptimizer">Used CV Optimizer</SelectItem>
+                  <SelectItem value="coverLetter">Used Cover Letter</SelectItem>
+                  <SelectItem value="both">Used both tools</SelectItem>
+                  <SelectItem value="none">Used neither tool</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 
@@ -621,6 +685,22 @@ export default function AdminUsersPage() {
                             <p className="mt-1 font-medium">{userRecord.hasBuiltCv ? 'Yes' : 'Not recorded'}</p>
                           </div>
                           <div className="rounded-xl bg-muted/40 p-3">
+                            <p className="text-xs text-muted-foreground">CV Optimizer</p>
+                            <p className="mt-1 font-medium">
+                              {hasUsedTool(userRecord, 'cvOptimizer')
+                                ? formatToolUseCount(getToolUseCount(userRecord, 'cvOptimizer'))
+                                : 'Not used'}
+                            </p>
+                          </div>
+                          <div className="rounded-xl bg-muted/40 p-3">
+                            <p className="text-xs text-muted-foreground">Cover Letter</p>
+                            <p className="mt-1 font-medium">
+                              {hasUsedTool(userRecord, 'coverLetter')
+                                ? formatToolUseCount(getToolUseCount(userRecord, 'coverLetter'))
+                                : 'Not used'}
+                            </p>
+                          </div>
+                          <div className="rounded-xl bg-muted/40 p-3">
                             <p className="text-xs text-muted-foreground">Location</p>
                             <p className="mt-1 font-medium">{userRecord.location || 'N/A'}</p>
                           </div>
@@ -672,6 +752,8 @@ export default function AdminUsersPage() {
                         <TableHead>Device</TableHead>
                         <TableHead>Saved Jobs</TableHead>
                         <TableHead>Built CV</TableHead>
+                        <TableHead>CV Optimizer</TableHead>
+                        <TableHead>Cover Letter</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
@@ -712,6 +794,20 @@ export default function AdminUsersPage() {
                             <TableCell>
                               <Badge variant={userRecord.hasBuiltCv ? 'outline' : 'secondary'}>
                                 {userRecord.hasBuiltCv ? 'Yes' : 'Not recorded'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={hasUsedTool(userRecord, 'cvOptimizer') ? 'outline' : 'secondary'}>
+                                {hasUsedTool(userRecord, 'cvOptimizer')
+                                  ? formatToolUseCount(getToolUseCount(userRecord, 'cvOptimizer'))
+                                  : 'Not used'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={hasUsedTool(userRecord, 'coverLetter') ? 'outline' : 'secondary'}>
+                                {hasUsedTool(userRecord, 'coverLetter')
+                                  ? formatToolUseCount(getToolUseCount(userRecord, 'coverLetter'))
+                                  : 'Not used'}
                               </Badge>
                             </TableCell>
                             <TableCell>
@@ -906,6 +1002,36 @@ export default function AdminUsersPage() {
                     <Badge variant={selectedUser.hasBuiltCv ? 'outline' : 'secondary'}>
                       {selectedUser.hasBuiltCv ? 'Created' : 'Not recorded'}
                     </Badge>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border p-4">
+                  <h3 className="font-semibold">Tool Activity</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Recorded activity from signed-in users. New activity includes a lifetime total and last-used date.
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {([
+                      { key: 'cvOptimizer' as const, label: 'CV Optimizer' },
+                      { key: 'coverLetter' as const, label: 'Cover Letter' },
+                    ]).map((tool) => {
+                      const count = getToolUseCount(selectedUser, tool.key);
+                      const lastUsedAt = selectedUser.toolUsage?.[tool.key]?.lastUsedAt;
+
+                      return (
+                        <div key={tool.key} className="rounded-lg bg-muted/40 p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-medium">{tool.label}</p>
+                            <Badge variant={count > 0 ? 'outline' : 'secondary'}>
+                              {count > 0 ? formatToolUseCount(count) : 'Not used'}
+                            </Badge>
+                          </div>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Last used: {lastUsedAt ? formatDate(lastUsedAt) : count > 0 ? 'Before detailed tracking' : 'Never'}
+                          </p>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 

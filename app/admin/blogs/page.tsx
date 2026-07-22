@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { collection, query, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
+import { Eye } from 'lucide-react';
 
 interface Blog {
   id: string;
@@ -12,6 +13,7 @@ interface Blog {
   author: string;
   createdAt: any;
   status?: 'draft' | 'published';
+  views?: number;
 }
 
 export default function BlogsManagementPage() {
@@ -107,6 +109,10 @@ export default function BlogsManagementPage() {
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                     <span>📁 {blog.category}</span>
                     <span>✍️ {blog.author}</span>
+                    <span className="inline-flex items-center gap-1.5" title="Recorded article views">
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                      {Math.max(0, Number(blog.views) || 0).toLocaleString()} views
+                    </span>
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                         blog.status === 'draft'

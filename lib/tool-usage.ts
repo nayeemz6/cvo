@@ -1,4 +1,4 @@
-import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { doc, getDoc, increment, serverTimestamp, updateDoc } from 'firebase/firestore'
 
 import { db } from '@/lib/firebase'
 import type { PremiumSettings } from '@/lib/premium'
@@ -8,6 +8,8 @@ export type LimitedTool = 'cvOptimizer' | 'atsChecker' | 'coverLetter'
 interface ToolUsageRecord {
   date: string
   count: number
+  totalUses?: number
+  lastUsedAt?: unknown
 }
 
 interface ToolUsageStatus {
@@ -139,30 +141,32 @@ export async function getToolUsageStatus({
 export async function consumeToolUsage(params: ConsumeToolUsageParams): Promise<ConsumeToolUsageResult> {
   const status = await getToolUsageStatus(params)
 
-  if (!status.limited) {
-    return {
-      allowed: true,
-      status,
-    }
-  }
-
-  if (status.reached || status.limit === null) {
+  if (status.limited && (status.reached || status.limit === null)) {
     return {
       allowed: false,
       status,
     }
   }
 
-  const nextCount = status.used + 1
-  const todayKey = getTodayKey()
-
   if (params.userId) {
-    await updateDoc(doc(db, 'users', params.userId), {
-      [`toolUsage.${params.tool}.date`]: todayKey,
-      [`toolUsage.${params.tool}.count`]: nextCount,
-      updatedAt: serverTimestamp(),
-    })
-  } else {
+    if (status.limited) {
+      await updateDoc(doc(db, 'users', params.userId), {
+        [`toolUsage.${params.tool}.date`]: getTodayKey(),
+        [`toolUsage.${params.tool}.count`]: status.used + 1,
+        [`toolUsage.${params.tool}.totalUses`]: increment(1),
+        [`toolUsage.${params.tool}.lastUsedAt`]: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    } else {
+      await updateDoc(doc(db, 'users', params.userId), {
+        [`toolUsage.${params.tool}.totalUses`]: increment(1),
+        [`toolUsage.${params.tool}.lastUsedAt`]: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    }
+  } else if (status.limited) {
+    const nextCount = status.used + 1
+    const todayKey = getTodayKey()
     const guestUsage = readGuestUsageMap()
     guestUsage[params.tool] = {
       date: todayKey,
@@ -173,6 +177,8 @@ export async function consumeToolUsage(params: ConsumeToolUsageParams): Promise<
 
   return {
     allowed: true,
-    status: buildLimitedStatus(status.limit, nextCount),
+    status: status.limited && status.limit !== null
+      ? buildLimitedStatus(status.limit, status.used + 1)
+      : status,
   }
 }

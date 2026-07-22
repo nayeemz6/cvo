@@ -7,6 +7,7 @@ import { FooterDynamic } from '@/components/footer-dynamic'
 import { SiteFAQSection } from '@/components/site-faq-section'
 import { AdSlot } from '@/components/ads/ad-slot'
 import { BlogArticleContent } from '@/components/blog-article-content'
+import { BlogViewTracker } from '@/components/blog-view-tracker'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -131,6 +132,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
     <>
       {post && (
         <>
+          <BlogViewTracker blogId={post.id} />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(blogJsonLd) }}
