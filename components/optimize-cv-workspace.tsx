@@ -51,6 +51,7 @@ import {
 import { getWallet, type WalletResponse } from '@/lib/services/shop-service'
 import { consumeToolUsage, getToolUsageStatus } from '@/lib/tool-usage'
 import { usePremium } from '@/lib/premium-context'
+import { openPdfEditHubWindow, sendPdfToPdfEditHub } from '@/lib/pdfedithub-handoff'
 import { useUserAuth } from '@/lib/user-auth-context'
 
 type OptimizeSourceType = 'optimized' | 'build' | 'upload'
@@ -802,6 +803,7 @@ export function OptimizeCvWorkspace() {
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState('')
   const [downloadingPreview, setDownloadingPreview] = useState(false)
+  const [viewingPreview, setViewingPreview] = useState(false)
   const [availableTemplates, setAvailableTemplates] = useState<CvTemplateOption[]>(DEFAULT_CV_TEMPLATES)
   const [selectedFinalTemplateId, setSelectedFinalTemplateId] = useState(DEFAULT_CV_TEMPLATES[0].id)
   const [wallet, setWallet] = useState<WalletResponse | null>(null)
@@ -1554,6 +1556,48 @@ export function OptimizeCvWorkspace() {
     }
   }
 
+  const handleViewPreview = async () => {
+    setPreviewError('')
+    setViewingPreview(true)
+
+    let target: ReturnType<typeof openPdfEditHubWindow> | null = null
+
+    try {
+      target = openPdfEditHubWindow('optimized-cv.pdf')
+
+      if (analysisNormalizedCv && acceptedRewriteIds.length > 0 && rewriteCandidates.length > 0) {
+        const acceptedPayload = buildAcceptedRewritePayload()
+
+        if (!acceptedPayload) {
+          throw new Error('One or more accepted rewrites are missing rewrite text or section data. Add rewrite text or unaccept the empty candidates before viewing.')
+        }
+
+        const response = await applyRewrites({
+          normalized_cv: normalizeStructuredCvLists(analysisNormalizedCv),
+          accepted_rewrites: acceptedPayload,
+          merge_strategy: 'replace',
+        })
+        const normalized = normalizeApplyResponse(response)
+
+        if (normalized.finalStructuredCv) {
+          setFinalStructuredCv(normalizeStructuredCvLists(normalized.finalStructuredCv))
+        }
+
+        if (normalized.finalRenderText) {
+          setFinalRenderText(normalized.finalRenderText)
+        }
+      }
+
+      const result = await downloadFinalOptimizedCvPdf(selectedFinalTemplateId)
+      await sendPdfToPdfEditHub(target, result)
+    } catch (viewError) {
+      setPreviewError(getErrorMessage(viewError))
+      target?.popup.close()
+    } finally {
+      setViewingPreview(false)
+    }
+  }
+
   const hasSelectedCvSource =
     sourceType === 'upload'
       ? Boolean(uploadedFile)
@@ -1718,16 +1762,29 @@ export function OptimizeCvWorkspace() {
                   </Button>
                 ))}
               </div>
-              <Button
-                type="button"
-                size="lg"
-                className="w-full justify-center gap-2 sm:w-auto"
-                onClick={handleDownloadPreview}
-                disabled={downloadingPreview}
-              >
-                {downloadingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                Download PDF
-              </Button>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  className="w-full justify-center gap-2 sm:w-auto"
+                  onClick={handleViewPreview}
+                  disabled={viewingPreview || downloadingPreview}
+                >
+                  {viewingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+                  View CV
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full justify-center gap-2 sm:w-auto"
+                  onClick={handleDownloadPreview}
+                  disabled={downloadingPreview || viewingPreview}
+                >
+                  {downloadingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  Download PDF
+                </Button>
+              </div>
             </div>
           </div>
         </Card>

@@ -56,6 +56,7 @@ import {
   type ToneType,
 } from '@/lib/services/build-cv-service'
 import { db } from '@/lib/firebase'
+import { openPdfEditHubWindow, sendPdfToPdfEditHub } from '@/lib/pdfedithub-handoff'
 import { usePremium } from '@/lib/premium-context'
 import { useUserAuth } from '@/lib/user-auth-context'
 
@@ -1856,6 +1857,7 @@ export function CVBuilderForm() {
   const [isLoadingPreview, setIsLoadingPreview] = useState(false)
   const [previewRefreshVersion, setPreviewRefreshVersion] = useState(0)
   const [isDownloadingPreview, setIsDownloadingPreview] = useState(false)
+  const [isViewingPreview, setIsViewingPreview] = useState(false)
   const [generatingExperienceId, setGeneratingExperienceId] = useState<string | null>(null)
   const [generatingEducationId, setGeneratingEducationId] = useState<string | null>(null)
   const [isGeneratingSkills, setIsGeneratingSkills] = useState(false)
@@ -3041,6 +3043,48 @@ export function CVBuilderForm() {
     })()
   }
 
+  const handleViewPreview = () => {
+    if (!user) {
+      setPreviewError('Please sign in to view your CV.')
+      setLoginOpen(true)
+      return
+    }
+
+    if (!selectedDraftId) {
+      return
+    }
+
+    if (isSelectedTemplateLocked) {
+      setTemplateNotice(`${selectedTemplateOption?.label || 'This'} template is a Pro template. Preview is available, but viewing the PDF in PDF Edit Hub is locked until you upgrade.`)
+      setPreviewError(`${selectedTemplateOption?.label || 'This'} template is available for preview only on the free plan. Upgrade to view the PDF.`)
+      openPremiumDialog()
+      return
+    }
+
+    let target: ReturnType<typeof openPdfEditHubWindow> | null = null
+
+    void (async () => {
+      setPreviewError('')
+      setIsViewingPreview(true)
+
+      try {
+        target = openPdfEditHubWindow('cv.pdf')
+        const result = await downloadBuildCv(selectedDraftId, selectedTemplate)
+        await sendPdfToPdfEditHub(target, result)
+      } catch (error) {
+        target?.popup.close()
+        if (isUnauthorizedError(error)) {
+          setLoginOpen(true)
+          setPreviewError('Please sign in to view your CV.')
+          return
+        }
+        setPreviewError(getErrorMessage(error))
+      } finally {
+        setIsViewingPreview(false)
+      }
+    })()
+  }
+
   const goToNextStep = () => {
     if (isLastStep) return
 
@@ -3738,16 +3782,28 @@ export function CVBuilderForm() {
             <div className="space-y-4 rounded-xl border border-border p-5">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-serif text-lg font-bold text-foreground">Template & Download</h3>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={!selectedDraftId || isDownloadingPreview || isSelectedTemplateLocked}
-                  onClick={handleDownloadPreview}
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  {isDownloadingPreview ? 'Downloading...' : 'Download CV'}
-                </Button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!selectedDraftId || isViewingPreview || isDownloadingPreview || isSelectedTemplateLocked}
+                    onClick={handleViewPreview}
+                  >
+                    {isViewingPreview ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Eye className="mr-2 h-4 w-4" />}
+                    View CV
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!selectedDraftId || isDownloadingPreview || isViewingPreview || isSelectedTemplateLocked}
+                    onClick={handleDownloadPreview}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    {isDownloadingPreview ? 'Downloading...' : 'Download CV'}
+                  </Button>
+                </div>
               </div>
 
               <div>
@@ -3910,10 +3966,16 @@ export function CVBuilderForm() {
           <div className="mt-6 border-t border-border pt-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className="font-serif text-lg font-bold text-foreground">Template & Download</h3>
-              <Button type="button" size="sm" variant="outline" disabled={!previewHtml} onClick={handleDownloadPreview}>
-                <Download className="mr-2 h-4 w-4" />
-                Print / Save as PDF
-              </Button>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" size="sm" variant="outline" disabled={!previewHtml || isViewingPreview || isDownloadingPreview} onClick={handleViewPreview}>
+                  {isViewingPreview ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Eye className="mr-2 h-4 w-4" />}
+                  View CV
+                </Button>
+                <Button type="button" size="sm" variant="outline" disabled={!previewHtml || isDownloadingPreview || isViewingPreview} onClick={handleDownloadPreview}>
+                  <Download className="mr-2 h-4 w-4" />
+                  Print / Save as PDF
+                </Button>
+              </div>
             </div>
 
             <div className="space-y-4">

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { doc, getDoc } from 'firebase/firestore';
 import { useForm } from 'react-hook-form';
-import { ArrowLeft, Briefcase, Crown, Download, Heart, Loader2, MapPin, RefreshCcw, User2 } from 'lucide-react';
+import { ArrowLeft, Briefcase, Crown, Download, Eye, Heart, Loader2, MapPin, RefreshCcw, User2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,6 +43,7 @@ import {
 import { hasPremiumAccess, parseFirestoreDate } from '@/lib/premium';
 import { userProfileSchema, type UserProfileInput } from '@/lib/schemas';
 import { downloadBuildCv, getBuildCv, getPreviewHtml, listBuildCvs, type TemplateId } from '@/lib/services/build-cv-service';
+import { openPdfEditHubWindow, sendPdfToPdfEditHub } from '@/lib/pdfedithub-handoff';
 import { useUserAuth } from '@/lib/user-auth-context';
 import { LoginDialog } from '@/components/auth/login-dialog';
 
@@ -175,6 +176,7 @@ export default function ProfilePage() {
   const [selectedCvPreviewError, setSelectedCvPreviewError] = useState('');
   const [selectedCvPreviewLoading, setSelectedCvPreviewLoading] = useState(false);
   const [downloadingCv, setDownloadingCv] = useState(false);
+  const [viewingCv, setViewingCv] = useState(false);
   const [savedCvRefreshNonce, setSavedCvRefreshNonce] = useState(0);
   const [jobsPageEnabled, setJobsPageEnabled] = useState(true);
   const {
@@ -540,6 +542,28 @@ export default function ProfilePage() {
       setSelectedCvPreviewError(getErrorMessage(error));
     } finally {
       setDownloadingCv(false);
+    }
+  };
+
+  const handleViewSavedCv = async () => {
+    if (!selectedCvId) {
+      return;
+    }
+
+    setSelectedCvPreviewError('');
+    setViewingCv(true);
+
+    let target: ReturnType<typeof openPdfEditHubWindow> | null = null;
+
+    try {
+      target = openPdfEditHubWindow('cv.pdf');
+      const result = await downloadBuildCv(selectedCvId, selectedCvTemplate);
+      await sendPdfToPdfEditHub(target, result);
+    } catch (error) {
+      target?.popup.close();
+      setSelectedCvPreviewError(getErrorMessage(error));
+    } finally {
+      setViewingCv(false);
     }
   };
 
@@ -1055,12 +1079,21 @@ export default function ProfilePage() {
                     </div>
 
                     <div className="space-y-4">
-                      <div className="flex items-center justify-end">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleViewSavedCv}
+                          disabled={!selectedCvId || viewingCv || downloadingCv}
+                        >
+                          {viewingCv ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Eye className="mr-2 h-4 w-4" />}
+                          View CV
+                        </Button>
                         <Button
                           type="button"
                           variant="outline"
                           onClick={handleDownloadSavedCv}
-                          disabled={!selectedCvId || downloadingCv}
+                          disabled={!selectedCvId || downloadingCv || viewingCv}
                         >
                           {downloadingCv ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                           Download CV
