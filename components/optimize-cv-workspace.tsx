@@ -49,7 +49,7 @@ import {
   type OptimizeRewriteTone,
 } from '@/lib/services/cv-service'
 import { getWallet, type WalletResponse } from '@/lib/services/shop-service'
-import { consumeToolUsage, getToolUsageStatus } from '@/lib/tool-usage'
+import { checkToolUsageAllowance, getToolUsageStatus, recordSuccessfulToolUsage } from '@/lib/tool-usage'
 import { usePremium } from '@/lib/premium-context'
 import { openPdfEditHubWindow, sendPdfToPdfEditHub } from '@/lib/pdfedithub-handoff'
 import { useUserAuth } from '@/lib/user-auth-context'
@@ -1286,7 +1286,7 @@ export function OptimizeCvWorkspace() {
     setSuccess('')
 
     try {
-      const usageResult = await consumeToolUsage({
+      const usageResult = await checkToolUsageAllowance({
         tool: 'cvOptimizer',
         userId: user?.uid,
         isPremiumUser,
@@ -1332,6 +1332,19 @@ export function OptimizeCvWorkspace() {
 
       if (!normalized.normalizedCv && !normalized.jobAnalysis && !normalized.matchReport) {
         throw new Error('The backend did not return analysis data.')
+      }
+
+      try {
+        const nextUsageStatus = await recordSuccessfulToolUsage({
+          tool: 'cvOptimizer',
+          userId: user?.uid,
+          isPremiumUser,
+          premiumSettings,
+          status: usageResult.status,
+        })
+        setUsageStatus(nextUsageStatus)
+      } catch (usageError) {
+        console.error('Unable to record successful CV Optimizer usage:', usageError)
       }
 
       applyAnalysisState(normalized)

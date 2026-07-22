@@ -22,7 +22,7 @@ import { getLastBuildCvId } from '@/lib/build-cv-cache'
 import { getBuildCv, listBuildCvs } from '@/lib/services/build-cv-service'
 import { analyzeAtsCompatibility, extractCvText, extractCvTextContent, type ATSAnalysisResult, type ATSResponse } from '@/lib/services/cv-service'
 import { getPremiumSettings } from '@/lib/services/premium-service'
-import { consumeToolUsage, getToolUsageStatus } from '@/lib/tool-usage'
+import { checkToolUsageAllowance, getToolUsageStatus, recordSuccessfulToolUsage } from '@/lib/tool-usage'
 import { useUserAuth } from '@/lib/user-auth-context'
 import { mergePremiumSettings } from '@/lib/premium'
 
@@ -510,7 +510,7 @@ export default function ATSChecker() {
       const latestPremiumSettings = mergePremiumSettings(await getPremiumSettings().catch(() => effectivePremiumSettings))
       setEffectivePremiumSettings(latestPremiumSettings)
 
-      const usageResult = await consumeToolUsage({
+      const usageResult = await checkToolUsageAllowance({
         tool: 'atsChecker',
         userId: user?.uid,
         isPremiumUser,
@@ -559,6 +559,19 @@ export default function ATSChecker() {
         job_description: jobDescription.trim(),
         target_role: sourceMode === 'saved' ? selectedSavedCv?.label || null : null,
       })
+
+      try {
+        const nextUsageStatus = await recordSuccessfulToolUsage({
+          tool: 'atsChecker',
+          userId: user.uid,
+          isPremiumUser,
+          premiumSettings: latestPremiumSettings,
+          status: usageResult.status,
+        })
+        setUsageStatus(nextUsageStatus)
+      } catch (usageError) {
+        console.error('Unable to record successful ATS Checker usage:', usageError)
+      }
 
       setAnalyzedCvText(sourceMode === 'upload' ? extractedUploadText : selectedSavedCv?.cvText || '')
       setAnalysisResult(atsAnalysis)

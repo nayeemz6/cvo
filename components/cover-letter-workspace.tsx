@@ -21,7 +21,7 @@ import {
   type CoverLetterResponse,
 } from '@/lib/services/cover-letter-service'
 import { extractCvText, getOptimizeHistory } from '@/lib/services/cv-service'
-import { consumeToolUsage, getToolUsageStatus } from '@/lib/tool-usage'
+import { checkToolUsageAllowance, getToolUsageStatus, recordSuccessfulToolUsage } from '@/lib/tool-usage'
 import { useUserAuth } from '@/lib/user-auth-context'
 
 type CoverLetterTone = 'formal' | 'confident' | 'concise'
@@ -471,7 +471,7 @@ export function CoverLetterWorkspace({ onRequestBuildCv }: CoverLetterWorkspaceP
     setError('')
 
     try {
-      const usageResult = await consumeToolUsage({
+      const usageResult = await checkToolUsageAllowance({
         tool: 'coverLetter',
         userId: user?.uid,
         isPremiumUser,
@@ -515,6 +515,19 @@ export function CoverLetterWorkspace({ onRequestBuildCv }: CoverLetterWorkspaceP
 
       if (!generatedText) {
         throw new Error('The backend returned an empty cover letter.')
+      }
+
+      try {
+        const nextUsageStatus = await recordSuccessfulToolUsage({
+          tool: 'coverLetter',
+          userId: user.uid,
+          isPremiumUser,
+          premiumSettings,
+          status: usageResult.status,
+        })
+        setUsageStatus(nextUsageStatus)
+      } catch (usageError) {
+        console.error('Unable to record successful Cover Letter usage:', usageError)
       }
 
       setCoverLetterText(generatedText)

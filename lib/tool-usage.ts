@@ -20,15 +20,19 @@ interface ToolUsageStatus {
   reached: boolean
 }
 
-interface ConsumeToolUsageParams {
+interface ToolUsageParams {
   tool: LimitedTool
   userId?: string | null
   isPremiumUser: boolean
   premiumSettings: PremiumSettings
 }
 
-interface ConsumeToolUsageResult {
+interface ToolUsageAllowanceResult {
   allowed: boolean
+  status: ToolUsageStatus
+}
+
+interface RecordSuccessfulToolUsageParams extends ToolUsageParams {
   status: ToolUsageStatus
 }
 
@@ -114,7 +118,7 @@ export async function getToolUsageStatus({
   userId,
   isPremiumUser,
   premiumSettings,
-}: ConsumeToolUsageParams): Promise<ToolUsageStatus> {
+}: ToolUsageParams): Promise<ToolUsageStatus> {
   if (!getToolLimitEnabled(tool, premiumSettings)) {
     return buildUnlimitedStatus()
   }
@@ -138,29 +142,37 @@ export async function getToolUsageStatus({
   return buildLimitedStatus(limit, used)
 }
 
-export async function consumeToolUsage(params: ConsumeToolUsageParams): Promise<ConsumeToolUsageResult> {
+export async function checkToolUsageAllowance(params: ToolUsageParams): Promise<ToolUsageAllowanceResult> {
   const status = await getToolUsageStatus(params)
 
-  if (status.limited && (status.reached || status.limit === null)) {
-    return {
-      allowed: false,
-      status,
-    }
+  return {
+    allowed: !status.limited || (!status.reached && status.limit !== null),
+    status,
   }
+}
 
-  if (params.userId) {
+export async function recordSuccessfulToolUsage({
+  tool,
+  userId,
+  status,
+}: RecordSuccessfulToolUsageParams): Promise<ToolUsageStatus> {
+  const nextStatus = status.limited && status.limit !== null
+    ? buildLimitedStatus(status.limit, status.used + 1)
+    : status
+
+  if (userId) {
     if (status.limited) {
-      await updateDoc(doc(db, 'users', params.userId), {
-        [`toolUsage.${params.tool}.date`]: getTodayKey(),
-        [`toolUsage.${params.tool}.count`]: status.used + 1,
-        [`toolUsage.${params.tool}.totalUses`]: increment(1),
-        [`toolUsage.${params.tool}.lastUsedAt`]: serverTimestamp(),
+      await updateDoc(doc(db, 'users', userId), {
+        [`toolUsage.${tool}.date`]: getTodayKey(),
+        [`toolUsage.${tool}.count`]: status.used + 1,
+        [`toolUsage.${tool}.totalUses`]: increment(1),
+        [`toolUsage.${tool}.lastUsedAt`]: serverTimestamp(),
         updatedAt: serverTimestamp(),
       })
     } else {
-      await updateDoc(doc(db, 'users', params.userId), {
-        [`toolUsage.${params.tool}.totalUses`]: increment(1),
-        [`toolUsage.${params.tool}.lastUsedAt`]: serverTimestamp(),
+      await updateDoc(doc(db, 'users', userId), {
+        [`toolUsage.${tool}.totalUses`]: increment(1),
+        [`toolUsage.${tool}.lastUsedAt`]: serverTimestamp(),
         updatedAt: serverTimestamp(),
       })
     }
@@ -168,17 +180,12 @@ export async function consumeToolUsage(params: ConsumeToolUsageParams): Promise<
     const nextCount = status.used + 1
     const todayKey = getTodayKey()
     const guestUsage = readGuestUsageMap()
-    guestUsage[params.tool] = {
+    guestUsage[tool] = {
       date: todayKey,
       count: nextCount,
     }
     writeGuestUsageMap(guestUsage)
   }
 
-  return {
-    allowed: true,
-    status: status.limited && status.limit !== null
-      ? buildLimitedStatus(status.limit, status.used + 1)
-      : status,
-  }
+  return nextStatus
 }
