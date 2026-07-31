@@ -132,7 +132,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
     <>
       {post && (
         <>
-          <BlogViewTracker blogId={post.id} />
+          <BlogViewTracker blogId={post.id} blogSlug={post.slug} />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(blogJsonLd) }}

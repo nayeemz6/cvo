@@ -4,6 +4,11 @@ import { useEffect } from 'react'
 
 interface BlogViewTrackerProps {
   blogId: string
+  blogSlug: string
+}
+
+interface BlogViewResponse {
+  recorded?: boolean
 }
 
 function getLocalDateKey() {
@@ -14,7 +19,19 @@ function getLocalDateKey() {
   return `${year}-${month}-${day}`
 }
 
-export function BlogViewTracker({ blogId }: BlogViewTrackerProps) {
+function recordGoogleAnalyticsView(blogId: string, blogSlug: string) {
+  const analyticsWindow = window as typeof window & {
+    gtag?: (...args: unknown[]) => void
+  }
+
+  analyticsWindow.gtag?.('event', 'blog_article_view', {
+    blog_id: blogId,
+    blog_slug: blogSlug,
+    page_path: window.location.pathname,
+  })
+}
+
+export function BlogViewTracker({ blogId, blogSlug }: BlogViewTrackerProps) {
   useEffect(() => {
     const storageKey = `cvoptimizer-blog-view:${blogId}:${getLocalDateKey()}`
 
@@ -36,9 +53,15 @@ export function BlogViewTracker({ blogId }: BlogViewTrackerProps) {
       },
       body: '{}',
     })
-      .then((response) => {
+      .then(async (response) => {
         if (!response.ok) {
           throw new Error('Unable to record blog view.')
+        }
+
+        const result = (await response.json()) as BlogViewResponse
+
+        if (result.recorded) {
+          recordGoogleAnalyticsView(blogId, blogSlug)
         }
 
         try {
@@ -54,7 +77,7 @@ export function BlogViewTracker({ blogId }: BlogViewTrackerProps) {
           // Ignore storage failures; analytics must never interrupt the article.
         }
       })
-  }, [blogId])
+  }, [blogId, blogSlug])
 
   return null
 }

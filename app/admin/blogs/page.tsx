@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { collection, query, getDocs, deleteDoc, doc } from 'firebase/firestore';
+import { useCallback, useEffect, useState } from 'react';
+import { collection, query, getDocsFromServer, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
-import { Eye } from 'lucide-react';
+import { Eye, RefreshCw } from 'lucide-react';
 
 interface Blog {
   id: string;
@@ -19,12 +19,17 @@ interface Blog {
 export default function BlogsManagementPage() {
   const [blogs, setBlogs] = useState<Blog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
 
-  const fetchBlogs = async () => {
+  const fetchBlogs = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    }
+
     try {
       const q = query(collection(db, 'blogs'));
-      const querySnapshot = await getDocs(q);
+      const querySnapshot = await getDocsFromServer(q);
       const blogsData: Blog[] = [];
       querySnapshot.forEach((doc) => {
         blogsData.push({ id: doc.id, ...doc.data() } as Blog);
@@ -40,12 +45,13 @@ export default function BlogsManagementPage() {
       console.error('Error fetching blogs:', error);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchBlogs();
-  }, []);
+    void fetchBlogs();
+  }, [fetchBlogs]);
 
   const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this blog post?')) {
@@ -72,12 +78,23 @@ export default function BlogsManagementPage() {
             Create, edit, and delete blog posts
           </p>
         </div>
-        <Link
-          href="/admin/blogs/new"
-          className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-6 py-2 font-medium text-primary-foreground transition-all hover:bg-opacity-90 sm:w-auto"
-        >
-          + New Post
-        </Link>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <button
+            type="button"
+            onClick={() => void fetchBlogs(true)}
+            disabled={refreshing}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2 font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+            {refreshing ? 'Refreshing...' : 'Refresh views'}
+          </button>
+          <Link
+            href="/admin/blogs/new"
+            className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-6 py-2 font-medium text-primary-foreground transition-all hover:bg-opacity-90 sm:w-auto"
+          >
+            + New Post
+          </Link>
+        </div>
       </div>
 
       {loading ? (
