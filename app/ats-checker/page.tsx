@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import ATSCheckerClient from './ats-checker-client'
 
 export const metadata: Metadata = {
-  title: 'ATS Checker - Resume Score, Keyword Gaps and Match Report | CVOPTIMIZER',
+  title: 'ATS Checker and CV Match Report | CVOPTIMIZER',
   description:
     'Check your CV against a job description, see your ATS score, find missing keywords, and get priority fixes before applying.',
   alternates: {

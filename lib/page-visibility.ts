@@ -1,15 +1,19 @@
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
 import { unstable_cache } from 'next/cache'
+import { cache } from 'react'
 import { BUILT_IN_PAGES, getDefaultBuiltInPageVisibility, type BuiltInPageId, type BuiltInPageVisibility } from '@/lib/page-visibility-config'
 
 type PageVisibilityDocument = {
   builtIn?: Partial<BuiltInPageVisibility>
 }
 
-type CustomPageRecord = {
+export type CustomPageRecord = {
   id: string
   title?: string
   slug?: string
+  content?: string
+  metaTitle?: string
+  metaDescription?: string
   enabled?: boolean
   updatedAt?: unknown
 }
@@ -44,7 +48,7 @@ export async function isBuiltInPageEnabled(pageId: BuiltInPageId) {
   return visibility[pageId] !== false
 }
 
-export async function getCustomPageBySlug(slug: string) {
+export const getCustomPageBySlug = cache(async (slug: string) => {
   const snapshot = await getFirebaseAdminDb()
     .collection('pages')
     .where('slug', '==', slug)
@@ -60,7 +64,7 @@ export async function getCustomPageBySlug(slug: string) {
     id: pageDoc.id,
     ...(pageDoc.data() as Omit<CustomPageRecord, 'id'>),
   } satisfies CustomPageRecord
-}
+})
 
 export async function isCustomPageEnabled(slug: string) {
   const page = await getCustomPageBySlug(slug)

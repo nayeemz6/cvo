@@ -30,6 +30,13 @@ const toIsoDate = (timestamp: unknown) => {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
 }
 
+const getMetaDescription = (metaDescription?: string, excerpt?: string) => {
+  const savedDescription = metaDescription?.trim() || ''
+  const source = savedDescription.length >= 70 ? savedDescription : excerpt?.trim() || savedDescription
+
+  return source.slice(0, 155) || 'Read the latest career advice and job search insights.'
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const { post } = await getBlogDetailContent(slug)
@@ -42,7 +49,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 
   const title = post.metaTitle || post.title
-  const description = post.metaDescription || post.excerpt || 'Read the latest career advice and job search insights.'
+  const description = getMetaDescription(post.metaDescription, post.excerpt)
   const image = post.featuredImage || post.image || `${siteConfig.url}/og-image.png`
   const canonical = `${siteConfig.url}/blog/${post.slug}`
 
@@ -82,7 +89,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
       '@context': 'https://schema.org',
       '@type': 'BlogPosting',
       headline: post.title,
-      description: post.metaDescription || post.excerpt || 'Read the latest career advice and job search insights.',
+      description: getMetaDescription(post.metaDescription, post.excerpt),
       image: featuredImage ? [featuredImage.startsWith('http') ? featuredImage : `${siteConfig.url}${featuredImage}`] : [`${siteConfig.url}/og-image.png`],
       datePublished: toIsoDate(post.createdAt),
       dateModified: toIsoDate(post.updatedAt) || toIsoDate(post.createdAt),

@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import CVOptimizerPageClient from './cvoptimizer-client'
 
 export const metadata: Metadata = {
-  title: 'CV Optimizer - AI CV Builder, Resume Rewriter and Cover Letter Tool | CVOPTIMIZER',
+  title: 'CV Optimizer, Builder and AI Rewriter | CVOPTIMIZER',
   description:
     'Optimize your CV for a target job, build a professional CV from scratch, and generate tailored cover letters with CVOPTIMIZER.',
   alternates: {

@@ -5,7 +5,7 @@ import { AboutPageClient } from '@/components/pages/about-page-client'
 import { isBuiltInPageEnabled } from '@/lib/page-visibility'
 
 export const metadata: Metadata = {
-  title: 'About CVOPTIMIZER - AI Career Tools for Better Job Applications',
+  title: 'About CVOPTIMIZER and Our AI Career Tools',
   description:
     'Learn about CVOPTIMIZER, the AI-powered career platform for CV optimization, ATS checking, CV building, cover letters, and job search support.',
   alternates: {

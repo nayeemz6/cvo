@@ -119,7 +119,7 @@ const getNodeText = (node: unknown): string => {
   return ''
 }
 
-type HeadingTag = 'h1' | 'h2' | 'h3'
+type HeadingTag = 'h2' | 'h3'
 
 const createHeadingComponents = (): Components => {
   const slugCounts = new Map<string, number>()
@@ -142,7 +142,7 @@ const createHeadingComponents = (): Components => {
     }
 
   return {
-    h1: createHeading('h1'),
+    h1: createHeading('h2'),
     h2: createHeading('h2'),
     h3: createHeading('h3'),
   }

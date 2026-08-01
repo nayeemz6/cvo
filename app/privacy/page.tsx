@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { SitePageContent } from '@/components/site-page-content'
-import { isCustomPageEnabled } from '@/lib/page-visibility'
+import { getCustomPageBySlug } from '@/lib/page-visibility'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | CVOPTIMIZER',
@@ -18,13 +18,15 @@ export const metadata: Metadata = {
 }
 
 export default async function PrivacyPage() {
-  if (!(await isCustomPageEnabled('privacy'))) {
+  const page = await getCustomPageBySlug('privacy')
+
+  if (!page || page.enabled === false) {
     notFound()
   }
 
   return (
     <SitePageContent
-      slug="privacy"
+      page={page}
       fallbackTitle="Privacy Policy"
       fallbackContent=""
       allowFallback={false}

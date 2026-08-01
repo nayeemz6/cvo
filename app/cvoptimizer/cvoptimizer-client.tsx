@@ -27,94 +27,80 @@ function CVOptimizerPageContent() {
 
   return (
     <>
-      <HeaderDynamic />
+      <section className="border-b border-border bg-muted py-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <AdSlot slotName="cvoptimizer-sidebar" />
+        </div>
+      </section>
 
-      <main className="flex-1">
-        <section className="border-b border-border bg-background py-12">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <h1 className="mb-2 font-serif text-4xl font-bold text-foreground">CV Optimizer</h1>
-            <p className="text-lg text-muted-foreground">
-              Optimize an existing CV for a role, or switch to Build CV when you want to create a draft from scratch.
-            </p>
-          </div>
-        </section>
-
-        <section className="border-b border-border bg-muted py-4">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <AdSlot slotName="cvoptimizer-sidebar" />
-          </div>
-        </section>
-
-        <section className="py-12">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <div className="mb-8 overflow-x-auto pb-1">
-                <div className="flex justify-center px-1 sm:px-0">
-                  <TabsList className="flex h-auto min-w-max flex-nowrap sm:inline-grid sm:min-w-0 sm:grid-cols-3">
-                    <TabsTrigger value="optimize">Optimize CV</TabsTrigger>
-                    <TabsTrigger value="build">Build a New CV</TabsTrigger>
-                    <TabsTrigger value="cover-letter">Cover Letter</TabsTrigger>
-                  </TabsList>
-                </div>
+      <section className="py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <div className="mb-8 overflow-x-auto pb-1">
+              <div className="flex justify-center px-1 sm:px-0">
+                <TabsList className="flex h-auto min-w-max flex-nowrap sm:inline-grid sm:min-w-0 sm:grid-cols-3">
+                  <TabsTrigger value="optimize">Optimize CV</TabsTrigger>
+                  <TabsTrigger value="build">Build a New CV</TabsTrigger>
+                  <TabsTrigger value="cover-letter">Cover Letter</TabsTrigger>
+                </TabsList>
               </div>
+            </div>
 
-              <TabsContent value="optimize" className="space-y-6">
-                <OptimizeCvWorkspace />
-              </TabsContent>
+            <TabsContent value="optimize" className="space-y-6">
+              <OptimizeCvWorkspace />
+            </TabsContent>
 
-              <TabsContent value="build" className="space-y-6">
-                <Card className="border-border/70 bg-background p-0">
-                  <CVBuilderForm />
-                </Card>
-              </TabsContent>
+            <TabsContent value="build" className="space-y-6">
+              <Card className="border-border/70 bg-background p-0">
+                <CVBuilderForm />
+              </Card>
+            </TabsContent>
 
-              <TabsContent value="cover-letter" className="space-y-6">
-                <CoverLetterWorkspace onRequestBuildCv={() => setActiveTab('build')} />
-              </TabsContent>
-            </Tabs>
-          </div>
-        </section>
+            <TabsContent value="cover-letter" className="space-y-6">
+              <CoverLetterWorkspace onRequestBuildCv={() => setActiveTab('build')} />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </section>
 
-        <section className="border-t border-border bg-muted py-4">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <AdSlot slotName="cvoptimizer-results" />
-          </div>
-        </section>
-      </main>
-
-      <ToolRelatedPosts target="cvOptimizer" />
-      <SiteFAQSection />
-      <FooterDynamic />
+      <section className="border-t border-border bg-muted py-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <AdSlot slotName="cvoptimizer-results" />
+        </div>
+      </section>
     </>
   )
 }
 
 export default function CVOptimizerPage() {
   return (
-    <Suspense
-      fallback={
-        <>
-          <HeaderDynamic />
-          <main className="flex-1">
-            <section className="border-b border-border bg-background py-12">
-              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="h-12 w-64 animate-pulse rounded bg-muted" />
-                <div className="mt-4 h-6 w-full max-w-3xl animate-pulse rounded bg-muted" />
-              </div>
-            </section>
+    <>
+      <HeaderDynamic />
+      <main className="flex-1">
+        <section className="border-b border-border bg-background py-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <h1 className="mb-2 font-serif text-4xl font-bold text-foreground">CV Optimizer</h1>
+            <p className="max-w-4xl text-lg text-muted-foreground">
+              Optimize an existing CV for a target role, build a new CV from scratch, or create a tailored cover letter.
+              Review every suggested change before saving or exporting your document.
+            </p>
+          </div>
+        </section>
+        <Suspense
+          fallback={
             <section className="py-12">
               <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="h-[480px] animate-pulse rounded-3xl border border-border/70 bg-background" />
               </div>
             </section>
-          </main>
-          <ToolRelatedPosts target="cvOptimizer" />
-          <SiteFAQSection />
-          <FooterDynamic />
-        </>
-      }
-    >
-      <CVOptimizerPageContent />
-    </Suspense>
+          }
+        >
+          <CVOptimizerPageContent />
+        </Suspense>
+      </main>
+      <ToolRelatedPosts target="cvOptimizer" />
+      <SiteFAQSection />
+      <FooterDynamic />
+    </>
   )
 }
