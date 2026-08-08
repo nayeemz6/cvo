@@ -78,7 +78,7 @@ interface UserRecord {
   isPremium?: boolean;
   premiumSince?: any;
   premiumExpiry?: any;
-  premiumInterval?: 'monthly' | 'yearly' | null;
+  premiumInterval?: 'weekly' | 'monthly' | 'yearly' | null;
   createdAt?: any;
   lastLoginAt?: any;
   toolUsage?: {

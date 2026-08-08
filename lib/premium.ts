@@ -1,6 +1,10 @@
+export type PremiumInterval = 'weekly' | 'monthly' | 'yearly'
+export type StripeMode = 'test' | 'live'
+
 export interface PremiumSettings {
   premiumEnabled: boolean
   premiumPrice: number
+  premiumWeeklyPrice: number
   premiumMonthlyPrice: number
   premiumYearlyPrice: number
   premiumYearlyDiscountPercentage: number
@@ -9,7 +13,8 @@ export interface PremiumSettings {
   coverLetterDailyLimitEnabled: boolean
   freeDailyToolLimit: number
   premiumCurrency: 'GBP' | 'USD' | 'EUR'
-  premiumInterval: 'monthly' | 'yearly'
+  premiumInterval: PremiumInterval
+  stripeMode: StripeMode
   premiumName: string
   premiumDescription: string
   premiumFeatures: string[]
@@ -356,16 +361,18 @@ export const JOB_SUBCATEGORY_OPTIONS: Record<string, string[]> = {
 
 export const DEFAULT_PREMIUM_SETTINGS: PremiumSettings = {
   premiumEnabled: false,
-  premiumPrice: 4.99,
-  premiumMonthlyPrice: 4.99,
-  premiumYearlyPrice: 29.94,
-  premiumYearlyDiscountPercentage: 50,
+  premiumPrice: 3.95,
+  premiumWeeklyPrice: 0.95,
+  premiumMonthlyPrice: 3.95,
+  premiumYearlyPrice: 19.95,
+  premiumYearlyDiscountPercentage: 58,
   cvOptimizerDailyLimitEnabled: false,
   atsCheckerDailyLimitEnabled: false,
   coverLetterDailyLimitEnabled: false,
   freeDailyToolLimit: 3,
   premiumCurrency: 'GBP',
   premiumInterval: 'monthly',
+  stripeMode: 'live',
   premiumName: 'CVOPTIMIZER Pro',
   premiumDescription: 'Unlock exclusive job categories and browse ad-free',
   premiumFeatures: [
@@ -440,6 +447,7 @@ export function isPremiumCategory(categoryId: string, settings?: Partial<Premium
 }
 
 export function mergePremiumSettings(settings?: Partial<PremiumSettings> | null): PremiumSettings {
+  const weeklyPrice = settings?.premiumWeeklyPrice ?? DEFAULT_PREMIUM_SETTINGS.premiumWeeklyPrice
   const monthlyPrice = settings?.premiumMonthlyPrice ?? settings?.premiumPrice ?? DEFAULT_PREMIUM_SETTINGS.premiumMonthlyPrice
   const yearlyDiscountPercentage =
     settings?.premiumYearlyDiscountPercentage ?? DEFAULT_PREMIUM_SETTINGS.premiumYearlyDiscountPercentage
@@ -451,6 +459,7 @@ export function mergePremiumSettings(settings?: Partial<PremiumSettings> | null)
     ...DEFAULT_PREMIUM_SETTINGS,
     ...(settings || {}),
     premiumPrice: monthlyPrice,
+    premiumWeeklyPrice: weeklyPrice,
     premiumMonthlyPrice: monthlyPrice,
     premiumYearlyPrice: yearlyPrice,
     premiumYearlyDiscountPercentage: yearlyDiscountPercentage,

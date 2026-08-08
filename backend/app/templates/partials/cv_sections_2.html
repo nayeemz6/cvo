@@ -1,0 +1,130 @@
+
+{% if cv.work_experience %}
+  <section>
+    <h2>Work Experience</h2>
+    {% for exp in cv.work_experience %}
+      <div class="entry">
+        <div class="entry-head">
+          <div>
+            <div class="entry-title">
+              {{ exp.role or 'Role not specified' }}{% if exp.company %}, {{ exp.company }}{% endif %}
+            </div>
+            {% if exp.location %}
+              <div class="entry-subtitle">{{ exp.location }}</div>
+            {% endif %}
+          </div>
+          {% if exp.start_date or exp.end_date %}
+            <div class="entry-meta">
+              {{ exp.start_date or '' }}{% if exp.end_date %} - {{ exp.end_date }}{% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        {% if exp.bullets %}
+          <ul>
+            {% for bullet in exp.bullets %}
+              <li>{{ bullet }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+{% if cv.education %}
+  <section>
+    <h2>Education</h2>
+    {% for edu in cv.education %}
+      <div class="entry">
+        <div class="entry-head">
+          <div>
+            <div class="entry-title">
+              {{ edu.degree or '' }}{% if edu.field %}{% if edu.degree %}, {% endif %}{{ edu.field }}{% endif %}
+            </div>
+            {% if edu.institution %}
+              <div class="entry-subtitle">{{ edu.institution }}</div>
+            {% endif %}
+          </div>
+          {% if edu.start_date or edu.end_date %}
+            <div class="entry-meta">
+              {{ edu.start_date or '' }}{% if edu.end_date %} - {{ edu.end_date }}{% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        {% if edu.details %}
+          <ul>
+            {% for line in edu.details.split('\n') if line.strip() %}
+              <li>{{ line.strip() }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+{% if cv.projects %}
+  <section>
+    <h2>Projects</h2>
+    {% for project in cv.projects %}
+      <div class="entry">
+        <div class="entry-head">
+          <div>
+            <div class="entry-title">
+              {{ project.name or 'Project' }}{% if project.role %}, {{ project.role }}{% endif %}
+            </div>
+            {% if project.link %}
+              <div class="entry-subtitle">{{ project.link }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if project.bullets or project.description %}
+          {% if project.bullets %}
+            <ul>
+              {% for bullet in project.bullets %}
+                <li>{{ bullet }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p>{{ project.description }}</p>
+          {% endif %}
+        {% endif %}
+        {% if project.technologies %}
+          <div class="project-tech">Technologies: {{ project.technologies | join(', ') }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+{% if cv.certifications %}
+  <section>
+    <h2>Certifications</h2>
+    {% for cert in cv.certifications %}
+      <div class="entry">
+        <div class="entry-title">
+          {{ cert.name or 'Certification' }}{% if cert.issuer %}, {{ cert.issuer }}{% endif %}
+        </div>
+        {% if cert.issue_date or cert.expiry_date or cert.credential_id %}
+          <div class="credential-meta">
+            {% if cert.issue_date %}<span>Issued: {{ cert.issue_date }}</span>{% endif %}
+            {% if cert.expiry_date %}<span>{% if cert.issue_date %} | {% endif %}Expires: {{ cert.expiry_date }}</span>{% endif %}
+            {% if cert.credential_id %}<span>{% if cert.issue_date or cert.expiry_date %} | {% endif %}Credential ID: {{ cert.credential_id }}</span>{% endif %}
+          </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+{% if cv.additional_sections %}
+  {% for section in cv.additional_sections %}
+    <section>
+      <h2>{{ section.title }}</h2>
+      <p class="additional-content">{{ section.content }}</p>
+    </section>
+  {% endfor %}
+{% endif %}

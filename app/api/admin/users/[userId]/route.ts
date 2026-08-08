@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 type AdminUserPatchBody = {
   active?: boolean
   isPremium?: boolean
-  premiumInterval?: 'monthly' | 'yearly' | null
+  premiumInterval?: 'weekly' | 'monthly' | 'yearly' | null
 }
 
 type StoredUserRecord = {
@@ -16,15 +16,15 @@ type StoredUserRecord = {
   id?: string
   email?: string
   premiumSince?: Date | null
-  premiumInterval?: 'monthly' | 'yearly' | null
+  premiumInterval?: 'weekly' | 'monthly' | 'yearly' | null
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isPremiumInterval(value: unknown): value is 'monthly' | 'yearly' {
-  return value === 'monthly' || value === 'yearly'
+function isPremiumInterval(value: unknown): value is 'weekly' | 'monthly' | 'yearly' {
+  return value === 'weekly' || value === 'monthly' || value === 'yearly'
 }
 
 function parsePatchBody(value: unknown): AdminUserPatchBody | null {
@@ -251,7 +251,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ u
       const nextInterval = payload.isPremium
         ? payload.premiumInterval || userData.premiumInterval || 'monthly'
         : null
-      const premiumDurationDays = nextInterval === 'yearly' ? 365 : 30
+      const premiumDurationDays = nextInterval === 'weekly' ? 7 : nextInterval === 'yearly' ? 365 : 30
       const nextExpiry = payload.isPremium
         ? new Date(Date.now() + premiumDurationDays * 24 * 60 * 60 * 1000)
         : null

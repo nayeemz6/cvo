@@ -18,3 +18,9 @@ apphosting.local.yaml
 *.log
 *.tsbuildinfo
 temp_jobs_openapi.json
+
+# Python backend artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/

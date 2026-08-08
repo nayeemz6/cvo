@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ letter.full_name }} Cover Letter</title>
+  <style>
+    :root {
+      --text: #1d2330;
+      --muted: #6c7483;
+      --line: #ddd7cf;
+      --accent: #3a2a1f;
+      --paper: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; height: auto; }
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.75;
+    }
+    .page {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--paper);
+      padding: 54px 58px 68px;
+      min-height: 100%;
+    }
+    .header {
+      padding-bottom: 22px;
+      margin-bottom: 30px;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+    }
+    .name {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.08;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .body {
+      font-size: 16px;
+    }
+    .body p {
+      margin: 0 0 18px;
+      white-space: pre-wrap;
+      text-align: justify;
+    }
+    .body p:last-child {
+      margin-bottom: 0;
+    }
+    @media screen and (max-width: 768px) {
+      .page { padding: 28px 22px 36px; }
+      .name { font-size: 25px; }
+      .body { font-size: 15px; }
+    }
+    @media print {
+      .page {
+        max-width: none;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      {% if letter.full_name and letter.full_name != 'Candidate' %}
+        <h1 class="name">{{ letter.full_name }}</h1>
+      {% endif %}
+    </header>
+
+    <section class="body">
+      {% if letter.paragraphs %}
+        {% for paragraph in letter.paragraphs %}
+          <p>{{ paragraph }}</p>
+        {% endfor %}
+      {% else %}
+        <p>{{ letter.cover_letter }}</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

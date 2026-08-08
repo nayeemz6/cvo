@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ cv.personal_info.full_name or 'CV Preview' }}</title>
+  <style>
+    :root {
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #d8d3cb;
+      --paper: #ffffff;
+      --accent: #7c3f00;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; height: auto; }
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.55;
+    }
+    .page {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 34px 30px 38px;
+      background: var(--paper);
+      min-height: 100%;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      line-height: 1.08;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .role {
+      font-size: 13px;
+      font-style: italic;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .contact,
+    .links {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .contact span + span::before,
+    .links span + span::before {
+      content: " · ";
+    }
+    .links { margin-top: 4px; }
+    section {
+      display: block;
+      margin-bottom: 18px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 6px;
+    }
+    .summary {
+      font-size: 14px;
+      text-align: justify;
+    }
+    .entry {
+      display: block;
+      margin-bottom: 14px;
+    }
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .entry-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .entry-subtitle,
+    .entry-meta,
+    .project-tech,
+    .credential-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .entry-meta {
+      text-align: right;
+      white-space: nowrap;
+    }
+    ul {
+      margin: 8px 0 0 18px;
+      padding: 0;
+    }
+    li { margin-bottom: 4px; }
+    p { margin: 0; }
+    .skills {
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .additional-content { white-space: pre-line; font-size: 14px; }
+    @media screen and (max-width: 768px) {
+      .page { padding: 18px 16px 24px; }
+      h1 { font-size: 24px; }
+      .entry-head {
+        flex-direction: column;
+        gap: 4px;
+      }
+      .entry-meta {
+        text-align: left;
+        white-space: normal;
+      }
+    }
+    @media print {
+      .page {
+        max-width: none;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      {% if cv.target_role %}
+        <div class="role">{{ cv.target_role }}</div>
+      {% endif %}
+      <h1>{{ cv.personal_info.full_name or 'Unnamed Candidate' }}</h1>
+      {% if cv.personal_info.email or cv.personal_info.phone or cv.personal_info.location %}
+        <div class="contact">
+          {% if cv.personal_info.email %}<span>{{ cv.personal_info.email }}</span>{% endif %}
+          {% if cv.personal_info.phone %}<span>{{ cv.personal_info.phone }}</span>{% endif %}
+          {% if cv.personal_info.location %}<span>{{ cv.personal_info.location }}</span>{% endif %}
+        </div>
+      {% endif %}
+      {% if cv.personal_info.linkedin or cv.personal_info.github or cv.personal_info.portfolio %}
+        <div class="links">
+          {% if cv.personal_info.linkedin %}<span>{{ cv.personal_info.linkedin }}</span>{% endif %}
+          {% if cv.personal_info.github %}<span>{{ cv.personal_info.github }}</span>{% endif %}
+          {% if cv.personal_info.portfolio %}<span>{{ cv.personal_info.portfolio }}</span>{% endif %}
+        </div>
+      {% endif %}
+    </header>
+
+    {% include 'partials/cv_sections.html' %}
+  </main>
+</body>
+</html>

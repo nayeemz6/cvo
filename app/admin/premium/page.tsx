@@ -9,7 +9,7 @@ import {
   setDoc,
   Timestamp,
 } from 'firebase/firestore'
-import { Crown, Plus, Trash2 } from 'lucide-react'
+import { Crown, FlaskConical, Plus, Radio, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -74,6 +74,12 @@ export default function AdminPremiumPage() {
   const adsEnabled = form.watch('adsEnabled')
   const premiumCategories = form.watch('premiumCategories')
   const freeCategories = form.watch('freeCategories')
+  const monthlyPrice = form.watch('premiumMonthlyPrice')
+  const yearlyPrice = form.watch('premiumYearlyPrice')
+  const calculatedYearlySavings =
+    monthlyPrice > 0
+      ? Math.max(0, Math.min(100, Math.round((1 - yearlyPrice / (monthlyPrice * 12)) * 100)))
+      : 0
 
   const onSubmit = form.handleSubmit(async (values) => {
     setSaving(true)
@@ -82,6 +88,7 @@ export default function AdminPremiumPage() {
       await setDoc(doc(db, 'site_config', 'premium_settings'), {
         ...values,
         premiumPrice: values.premiumMonthlyPrice,
+        premiumYearlyDiscountPercentage: calculatedYearlySavings,
         updatedAt: Timestamp.now(),
       })
 
@@ -144,6 +151,57 @@ export default function AdminPremiumPage() {
       </Card>
 
       <Card className="space-y-4 p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="mb-2 flex items-center gap-2 text-xl font-semibold">
+              {form.watch('stripeMode') === 'test' ? (
+                <FlaskConical className="h-5 w-5 text-amber-600" />
+              ) : (
+                <Radio className="h-5 w-5 text-emerald-600" />
+              )}
+              Stripe Environment
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Test mode uses Stripe test data. Live mode creates real subscriptions and charges.
+            </p>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              form.watch('stripeMode') === 'test'
+                ? 'bg-amber-100 text-amber-900'
+                : 'bg-emerald-100 text-emerald-900'
+            }`}
+          >
+            {form.watch('stripeMode') === 'test' ? 'TEST MODE' : 'LIVE MODE'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/30 p-1" role="group" aria-label="Stripe environment">
+          <Button
+            type="button"
+            variant={form.watch('stripeMode') === 'test' ? 'default' : 'ghost'}
+            onClick={() => form.setValue('stripeMode', 'test', { shouldDirty: true })}
+          >
+            <FlaskConical className="h-4 w-4" />
+            Test
+          </Button>
+          <Button
+            type="button"
+            variant={form.watch('stripeMode') === 'live' ? 'default' : 'ghost'}
+            onClick={() => form.setValue('stripeMode', 'live', { shouldDirty: true })}
+          >
+            <Radio className="h-4 w-4" />
+            Live
+          </Button>
+        </div>
+
+        <p className="text-xs leading-5 text-muted-foreground">
+          This setting affects new checkouts only. Existing subscriptions remain attached to the Stripe environment where they were created.
+          Stripe secret keys and webhook secrets remain protected on the backend.
+        </p>
+      </Card>
+
+      <Card className="space-y-4 p-6">
         <div>
           <h2 className="text-xl font-semibold">Pricing</h2>
           <p className="text-sm text-muted-foreground">Plan name, pricing, and headline description for the premium page.</p>
@@ -155,26 +213,28 @@ export default function AdminPremiumPage() {
             <Input {...form.register('premiumName')} />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium">Price</label>
-            <Input type="number" step="0.01" {...form.register('premiumPrice', { valueAsNumber: true })} />
+            <label className="text-sm font-medium">Weekly price</label>
+            <Input type="number" min="0" step="0.01" {...form.register('premiumWeeklyPrice', { valueAsNumber: true })} />
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium">Monthly price</label>
-            <Input type="number" step="0.01" {...form.register('premiumMonthlyPrice', { valueAsNumber: true })} />
+            <Input type="number" min="0" step="0.01" {...form.register('premiumMonthlyPrice', { valueAsNumber: true })} />
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium">Yearly price</label>
-            <Input type="number" step="0.01" {...form.register('premiumYearlyPrice', { valueAsNumber: true })} />
+            <Input type="number" min="0" step="0.01" {...form.register('premiumYearlyPrice', { valueAsNumber: true })} />
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium">Yearly savings label (%)</label>
             <Input
               type="number"
-              step="1"
-              min="0"
-              max="100"
-              {...form.register('premiumYearlyDiscountPercentage', { valueAsNumber: true })}
+              value={calculatedYearlySavings}
+              readOnly
+              aria-describedby="yearly-savings-help"
             />
+            <p id="yearly-savings-help" className="text-xs text-muted-foreground">
+              Calculated automatically from the monthly and yearly prices.
+            </p>
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium">Currency</label>
@@ -195,6 +255,7 @@ export default function AdminPremiumPage() {
               value={form.watch('premiumInterval')}
               onChange={(event) => form.setValue('premiumInterval', event.target.value as PremiumSettingsInput['premiumInterval'])}
             >
+              <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
               <option value="yearly">Yearly</option>
             </select>

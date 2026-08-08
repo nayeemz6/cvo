@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ cv.personal_info.full_name or 'CV Preview' }}</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5b6477;
+      --line: #dde3f2;
+      --paper: #ffffff;
+      --accent: #7c3aed;
+      --soft: #f6f1ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; height: auto; }
+    body { margin: 0; background: #ffffff; color: var(--ink); font-family: "Segoe UI", Inter, Arial, sans-serif; line-height: 1.48; }
+    .page { width: 100%; max-width: 900px; margin: 0 auto; padding: 28px 28px 34px; background: var(--paper); min-height: 100%; }
+    header { background: linear-gradient(135deg, #f6f1ff 0%, #ffffff 100%); border: 1px solid var(--line); border-radius: 24px; padding: 20px 22px; margin-bottom: 18px; }
+    .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    h1 { margin: 0; font-size: 32px; line-height: 1.05; }
+    .role { margin-top: 6px; color: var(--muted); font-size: 14px; font-weight: 700; }
+    .contact { margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .contact span + span::before { content: " · "; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 18px; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; background: #fff; }
+    .card.soft { background: var(--soft); }
+    section { margin-bottom: 18px; }
+    h2 { margin: 0 0 10px; font-size: 12px; color: var(--ink); text-transform: uppercase; letter-spacing: 1.2px; font-weight: 800; }
+    .summary, .skills, .additional-content { font-size: 14px; }
+    .entry { display: block; margin-bottom: 16px; }
+    .entry:last-child { margin-bottom: 0; }
+    .entry-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .entry-title { font-size: 15px; font-weight: 800; }
+    .entry-subtitle, .entry-meta, .project-tech, .credential-meta { color: var(--muted); font-size: 13px; }
+    .entry-meta { text-align: right; white-space: nowrap; }
+    ul { margin: 8px 0 0 18px; padding: 0; }
+    li { margin-bottom: 4px; }
+    p { margin: 0; }
+    @media screen and (max-width: 820px) {
+      .page { padding: 18px 16px 24px; }
+      .grid { grid-template-columns: 1fr; }
+      .entry-head { flex-direction: column; gap: 4px; }
+      .entry-meta { text-align: left; white-space: normal; }
+    }
+    @media print {
+      .page { max-width: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="eyebrow">Graduate Starter</div>
+      <h1>{{ cv.personal_info.full_name or 'Unnamed Candidate' }}</h1>
+      {% if cv.target_role %}<div class="role">{{ cv.target_role }}</div>{% endif %}
+      {% if cv.personal_info.email or cv.personal_info.phone or cv.personal_info.location %}
+        <div class="contact">
+          {% if cv.personal_info.email %}<span>{{ cv.personal_info.email }}</span>{% endif %}
+          {% if cv.personal_info.phone %}<span>{{ cv.personal_info.phone }}</span>{% endif %}
+          {% if cv.personal_info.location %}<span>{{ cv.personal_info.location }}</span>{% endif %}
+        </div>
+      {% endif %}
+    </header>
+
+    <div class="grid">
+      <section>
+        {% if cv.summary %}
+          <section class="card soft">
+            <h2>Profile</h2>
+            <p class="summary">{{ cv.summary }}</p>
+          </section>
+        {% endif %}
+        {% if cv.education %}
+          <section class="card">
+            <h2>Education</h2>
+            {% for edu in cv.education %}
+              <div class="entry">
+                <div class="entry-head">
+                  <div>
+                    <div class="entry-title">{{ edu.degree or '' }}{% if edu.field %}{% if edu.degree %}, {% endif %}{{ edu.field }}{% endif %}</div>
+                    {% if edu.institution %}<div class="entry-subtitle">{{ edu.institution }}</div>{% endif %}
+                  </div>
+                  {% if edu.start_date or edu.end_date %}<div class="entry-meta">{{ edu.start_date or '' }}{% if edu.end_date %} - {{ edu.end_date }}{% endif %}</div>{% endif %}
+                </div>
+                {% if edu.details %}
+                  <ul>{% for line in edu.details.split('\n') if line.strip() %}<li>{{ line.strip() }}</li>{% endfor %}</ul>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </section>
+        {% endif %}
+        {% if cv.projects %}
+          <section class="card">
+            <h2>Projects</h2>
+            {% for project in cv.projects %}
+              <div class="entry">
+                <div class="entry-title">{{ project.name or 'Project' }}{% if project.role %}, {{ project.role }}{% endif %}</div>
+                {% if project.link %}<div class="entry-subtitle">{{ project.link }}</div>{% endif %}
+                {% if project.bullets %}
+                  <ul>{% for bullet in project.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>
+                {% elif project.description %}
+                  <p>{{ project.description }}</p>
+                {% endif %}
+                {% if project.technologies %}<div class="project-tech">Technologies: {{ project.technologies | join(', ') }}</div>{% endif %}
+              </div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      </section>
+
+      <section>
+        {% if cv.skills %}
+          <section class="card soft">
+            <h2>Skills</h2>
+            <p class="skills">{{ cv.skills | join(' • ') }}</p>
+          </section>
+        {% endif %}
+        {% if cv.work_experience %}
+          <section class="card">
+            <h2>Experience</h2>
+            {% for exp in cv.work_experience %}
+              <div class="entry">
+                <div class="entry-head">
+                  <div>
+                    <div class="entry-title">{{ exp.role or 'Role not specified' }}{% if exp.company %}, {{ exp.company }}{% endif %}</div>
+                    {% if exp.location %}<div class="entry-subtitle">{{ exp.location }}</div>{% endif %}
+                  </div>
+                  {% if exp.start_date or exp.end_date %}<div class="entry-meta">{{ exp.start_date or '' }}{% if exp.end_date %} - {{ exp.end_date }}{% endif %}</div>{% endif %}
+                </div>
+                {% if exp.bullets %}
+                  <ul>{% for bullet in exp.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </section>
+        {% endif %}
+        {% if cv.certifications or cv.additional_sections %}
+          <section class="card">
+            {% if cv.certifications %}
+              <section>
+                <h2>Certifications</h2>
+                {% for cert in cv.certifications %}
+                  <div class="entry">
+                    <div class="entry-title">{{ cert.name }}</div>
+                    <div class="credential-meta">{% if cert.issuer %}{{ cert.issuer }}{% endif %}{% if cert.issue_date %} · {{ cert.issue_date }}{% endif %}</div>
+                  </div>
+                {% endfor %}
+              </section>
+            {% endif %}
+            {% if cv.additional_sections %}
+              {% for section in cv.additional_sections %}
+                <section>
+                  <h2>{{ section.title }}</h2>
+                  <p class="additional-content">{{ section.content }}</p>
+                </section>
+              {% endfor %}
+            {% endif %}
+          </section>
+        {% endif %}
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { createPremiumCheckout } from '@/lib/services/premium-service'
 import { ApiError, getErrorMessage } from '@/lib/api-utils'
-import type { PremiumSettings } from '@/lib/premium'
+import type { PremiumInterval, PremiumSettings } from '@/lib/premium'
 import { useUserAuth } from '@/lib/user-auth-context'
 
 interface PremiumDialogProps {
@@ -36,7 +36,7 @@ export function PremiumDialog({
   const { user, profile } = useUserAuth()
   const [submitting, setSubmitting] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
-  const [selectedInterval, setSelectedInterval] = useState<'monthly' | 'yearly'>(premiumSettings.premiumInterval)
+  const [selectedInterval, setSelectedInterval] = useState<PremiumInterval>(premiumSettings.premiumInterval)
 
   useEffect(() => {
     if (open) {
@@ -45,7 +45,11 @@ export function PremiumDialog({
   }, [open, premiumSettings.premiumInterval])
 
   const selectedPrice =
-    selectedInterval === 'yearly' ? premiumSettings.premiumYearlyPrice : premiumSettings.premiumMonthlyPrice
+    selectedInterval === 'weekly'
+      ? premiumSettings.premiumWeeklyPrice
+      : selectedInterval === 'yearly'
+        ? premiumSettings.premiumYearlyPrice
+        : premiumSettings.premiumMonthlyPrice
 
   const displayPrice = useMemo(
     () =>
@@ -136,10 +140,21 @@ export function PremiumDialog({
           </DialogHeader>
 
           <div className="rounded-2xl border bg-muted/30 p-5 text-center">
-            <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-background p-1">
+            <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-background p-1 sm:gap-2">
               <button
                 type="button"
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                className={`rounded-lg px-2 py-2 text-xs font-medium transition sm:px-3 sm:text-sm ${
+                  selectedInterval === 'weekly'
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-muted'
+                }`}
+                onClick={() => setSelectedInterval('weekly')}
+              >
+                Weekly
+              </button>
+              <button
+                type="button"
+                className={`rounded-lg px-2 py-2 text-xs font-medium transition sm:px-3 sm:text-sm ${
                   selectedInterval === 'monthly'
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:bg-muted'
@@ -150,21 +165,23 @@ export function PremiumDialog({
               </button>
               <button
                 type="button"
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                className={`rounded-lg px-2 py-2 text-xs font-medium transition sm:px-3 sm:text-sm ${
                   selectedInterval === 'yearly'
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:bg-muted'
                 }`}
                 onClick={() => setSelectedInterval('yearly')}
               >
-                Yearly
-                <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <span className="block">Yearly</span>
+                <span className="mt-1 block rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 sm:px-2 sm:text-[11px]">
                   Save {premiumSettings.premiumYearlyDiscountPercentage}%
                 </span>
               </button>
             </div>
             <p className="font-serif text-4xl font-bold text-foreground">{displayPrice}</p>
-            <p className="mt-1 text-sm text-muted-foreground">per {selectedInterval === 'yearly' ? 'year' : 'month'}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              per {selectedInterval === 'weekly' ? 'week' : selectedInterval === 'yearly' ? 'year' : 'month'}
+            </p>
           </div>
 
           <div className="space-y-3">

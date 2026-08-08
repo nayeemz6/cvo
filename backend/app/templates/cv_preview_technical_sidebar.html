@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ cv.personal_info.full_name or 'CV Preview' }}</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #dbe3ef;
+      --paper: #ffffff;
+      --panel: #0f172a;
+      --panel-muted: #cbd5e1;
+      --accent: #0ea5e9;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; height: auto; }
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: "Segoe UI", Inter, Arial, sans-serif;
+      line-height: 1.45;
+    }
+    .page {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      min-height: 100%;
+      background: var(--paper);
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+    }
+    .sidebar {
+      background: linear-gradient(180deg, #0f172a 0%, #172554 100%);
+      color: #f8fafc;
+      padding: 28px 22px 34px;
+    }
+    .main {
+      padding: 28px 28px 34px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      line-height: 1.05;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+    }
+    .headline {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.16);
+      color: #bae6fd;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .sidebar-block { margin-top: 24px; }
+    .sidebar-title {
+      margin: 0 0 10px;
+      font-size: 11px;
+      color: var(--panel-muted);
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      font-weight: 800;
+    }
+    .sidebar-text,
+    .sidebar-list,
+    .sidebar-links {
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+    .sidebar-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .skill-pill {
+      display: inline-block;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .sidebar-links div + div,
+    .sidebar-text div + div {
+      margin-top: 6px;
+    }
+    section {
+      display: block;
+      margin-bottom: 18px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--ink);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 6px;
+      font-weight: 800;
+    }
+    .summary {
+      font-size: 14px;
+      color: var(--ink);
+      text-align: justify;
+    }
+    .entry {
+      display: block;
+      margin-bottom: 16px;
+    }
+    .entry:last-child { margin-bottom: 0; }
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .entry-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .entry-subtitle,
+    .entry-meta,
+    .project-tech,
+    .credential-meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .entry-meta {
+      text-align: right;
+      white-space: nowrap;
+    }
+    ul {
+      margin: 8px 0 0 18px;
+      padding: 0;
+    }
+    li { margin-bottom: 4px; }
+    p { margin: 0; }
+    .additional-content { white-space: pre-line; font-size: 14px; }
+    @media screen and (max-width: 820px) {
+      .page {
+        grid-template-columns: 1fr;
+      }
+      .sidebar,
+      .main {
+        padding: 18px 16px 22px;
+      }
+      .entry-head {
+        flex-direction: column;
+        gap: 4px;
+      }
+      .entry-meta {
+        text-align: left;
+        white-space: normal;
+      }
+    }
+    @media print {
+      .page {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <aside class="sidebar">
+      <div class="headline">{{ cv.target_role or 'Technical Resume' }}</div>
+      <h1>{{ cv.personal_info.full_name or 'Unnamed Candidate' }}</h1>
+
+      <div class="sidebar-block">
+        <div class="sidebar-title">Contact</div>
+        <div class="sidebar-text">
+          {% if cv.personal_info.email %}<div>{{ cv.personal_info.email }}</div>{% endif %}
+          {% if cv.personal_info.phone %}<div>{{ cv.personal_info.phone }}</div>{% endif %}
+          {% if cv.personal_info.location %}<div>{{ cv.personal_info.location }}</div>{% endif %}
+        </div>
+      </div>
+
+      {% if cv.personal_info.linkedin or cv.personal_info.github or cv.personal_info.portfolio %}
+        <div class="sidebar-block">
+          <div class="sidebar-title">Links</div>
+          <div class="sidebar-links">
+            {% if cv.personal_info.linkedin %}<div>{{ cv.personal_info.linkedin }}</div>{% endif %}
+            {% if cv.personal_info.github %}<div>{{ cv.personal_info.github }}</div>{% endif %}
+            {% if cv.personal_info.portfolio %}<div>{{ cv.personal_info.portfolio }}</div>{% endif %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if cv.skills %}
+        <div class="sidebar-block">
+          <div class="sidebar-title">Core Skills</div>
+          <div class="sidebar-list">
+            {% for skill in cv.skills %}
+              <span class="skill-pill">{{ skill }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if cv.certifications %}
+        <div class="sidebar-block">
+          <div class="sidebar-title">Certifications</div>
+          <div class="sidebar-text">
+            {% for cert in cv.certifications %}
+              <div>{{ cert.name }}{% if cert.issuer %} — {{ cert.issuer }}{% endif %}</div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+
+    <section class="main">
+      {% if cv.summary %}
+        <section>
+          <h2>Professional Summary</h2>
+          <p class="summary">{{ cv.summary }}</p>
+        </section>
+      {% endif %}
+
+      {% if cv.work_experience %}
+        <section>
+          <h2>Work Experience</h2>
+          {% for exp in cv.work_experience %}
+            <div class="entry">
+              <div class="entry-head">
+                <div>
+                  <div class="entry-title">{{ exp.role or 'Role not specified' }}{% if exp.company %}, {{ exp.company }}{% endif %}</div>
+                  {% if exp.location %}
+                    <div class="entry-subtitle">{{ exp.location }}</div>
+                  {% endif %}
+                </div>
+                {% if exp.start_date or exp.end_date %}
+                  <div class="entry-meta">{{ exp.start_date or '' }}{% if exp.end_date %} - {{ exp.end_date }}{% endif %}</div>
+                {% endif %}
+              </div>
+              {% if exp.bullets %}
+                <ul>
+                  {% for bullet in exp.bullets %}
+                    <li>{{ bullet }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+
+      {% if cv.projects %}
+        <section>
+          <h2>Selected Projects</h2>
+          {% for project in cv.projects %}
+            <div class="entry">
+              <div class="entry-title">{{ project.name or 'Project' }}{% if project.role %}, {{ project.role }}{% endif %}</div>
+              {% if project.link %}
+                <div class="entry-subtitle">{{ project.link }}</div>
+              {% endif %}
+              {% if project.bullets or project.description %}
+                {% if project.bullets %}
+                  <ul>
+                    {% for bullet in project.bullets %}
+                      <li>{{ bullet }}</li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <p>{{ project.description }}</p>
+                {% endif %}
+              {% endif %}
+              {% if project.technologies %}
+                <div class="project-tech">Technologies: {{ project.technologies | join(', ') }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+
+      {% if cv.education %}
+        <section>
+          <h2>Education</h2>
+          {% for edu in cv.education %}
+            <div class="entry">
+              <div class="entry-head">
+                <div>
+                  <div class="entry-title">{{ edu.degree or '' }}{% if edu.field %}{% if edu.degree %}, {% endif %}{{ edu.field }}{% endif %}</div>
+                  {% if edu.institution %}
+                    <div class="entry-subtitle">{{ edu.institution }}</div>
+                  {% endif %}
+                </div>
+                {% if edu.start_date or edu.end_date %}
+                  <div class="entry-meta">{{ edu.start_date or '' }}{% if edu.end_date %} - {{ edu.end_date }}{% endif %}</div>
+                {% endif %}
+              </div>
+              {% if edu.details %}
+                <ul>
+                  {% for line in edu.details.split('\n') if line.strip() %}
+                    <li>{{ line.strip() }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+
+      {% if cv.additional_sections %}
+        {% for section in cv.additional_sections %}
+          <section>
+            <h2>{{ section.title }}</h2>
+            <p class="additional-content">{{ section.content }}</p>
+          </section>
+        {% endfor %}
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

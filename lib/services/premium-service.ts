@@ -1,6 +1,6 @@
 import { apiRequest } from '@/lib/api-client'
 import { unwrapEnvelopeData } from '@/lib/api-utils'
-import type { PremiumSettings } from '@/lib/premium'
+import type { PremiumInterval, PremiumSettings } from '@/lib/premium'
 
 const PREMIUM_SETTINGS_PATH = '/api/public/premium-settings'
 const PREMIUM_CHECKOUT_PATH = '/api/backend/api/premium/checkout'
@@ -10,7 +10,7 @@ const PREMIUM_CANCEL_PATH = '/api/backend/api/premium/cancel'
 export interface PremiumCheckoutRequest {
   uid: string
   email: string
-  interval: 'monthly' | 'yearly'
+  interval: PremiumInterval
   currency: 'GBP' | 'USD' | 'EUR'
 }
 

@@ -39,6 +39,7 @@ import {
   queueNotification,
 } from '@/lib/notifications';
 import { cancelPremiumSubscriptionRequest } from '@/lib/services/premium-service';
+import type { PremiumInterval } from '@/lib/premium';
 
 export interface UserProfile {
   uid: string;
@@ -69,7 +70,7 @@ export interface UserProfile {
   isPremium?: boolean;
   premiumSince?: unknown;
   premiumExpiry?: unknown;
-  premiumInterval?: 'monthly' | 'yearly' | null;
+  premiumInterval?: PremiumInterval | null;
   subscriptionId?: string | null;
   subscriptionStatus?: string | null;
   termsAcceptedAt?: unknown;
@@ -141,7 +142,7 @@ interface UserAuthContextValue {
   isWishlisted: (jobId: string) => boolean;
   deleteAccount: (input: DeleteAccountInput) => Promise<void>;
   cancelPremiumSubscription: () => Promise<void>;
-  updatePremiumSubscriptionPlan: (interval: 'monthly' | 'yearly') => Promise<void>;
+  updatePremiumSubscriptionPlan: (interval: PremiumInterval) => Promise<void>;
 }
 
 const UserAuthContext = createContext<UserAuthContextValue | undefined>(undefined);

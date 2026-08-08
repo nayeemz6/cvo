@@ -228,6 +228,7 @@ export const premiumFaqSchema = z.object({
 export const premiumSettingsSchema = z.object({
   premiumEnabled: z.boolean().default(false),
   premiumPrice: z.coerce.number().min(0, 'Price must be zero or greater'),
+  premiumWeeklyPrice: z.coerce.number().min(0, 'Weekly price must be zero or greater'),
   premiumMonthlyPrice: z.coerce.number().min(0, 'Monthly price must be zero or greater'),
   premiumYearlyPrice: z.coerce.number().min(0, 'Yearly price must be zero or greater'),
   premiumYearlyDiscountPercentage: z.coerce.number().min(0).max(100),
@@ -236,7 +237,8 @@ export const premiumSettingsSchema = z.object({
   coverLetterDailyLimitEnabled: z.boolean().default(false),
   freeDailyToolLimit: z.coerce.number().int().min(1, 'Daily free limit must be at least 1').max(50),
   premiumCurrency: z.enum(['GBP', 'USD', 'EUR']),
-  premiumInterval: z.enum(['monthly', 'yearly']),
+  premiumInterval: z.enum(['weekly', 'monthly', 'yearly']),
+  stripeMode: z.enum(['test', 'live']),
   premiumName: z.string().min(2, 'Plan name is required'),
   premiumDescription: z.string().min(10, 'Description must be at least 10 characters'),
   premiumFeatures: z.array(z.string().min(2, 'Feature text is too short')).min(1, 'Add at least one premium feature'),
