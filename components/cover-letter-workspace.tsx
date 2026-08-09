@@ -267,7 +267,8 @@ export function CoverLetterWorkspace({ onRequestBuildCv }: CoverLetterWorkspaceP
   const hasOptimizedSource = optimizedCvText.length > 0
   const hasBuildSource = Boolean(savedBuildSource?.cvText)
   const hasUploadSource = uploadedCvText.length > 0
-  const limitEnabled = premiumSettings.coverLetterDailyLimitEnabled
+  const premiumOnly = premiumEnabled && premiumSettings.premiumToolsOnly && premiumSettings.coverLetterPremiumOnly
+  const limitEnabled = premiumOnly || premiumSettings.coverLetterDailyLimitEnabled
   const hasUnlimitedAccess = premiumEnabled && isPremiumUser
 
   useEffect(() => {
@@ -482,14 +483,18 @@ export function CoverLetterWorkspace({ onRequestBuildCv }: CoverLetterWorkspaceP
 
       if (!usageResult.allowed) {
         const limitMessage =
-          usageResult.status.limit === null
+          usageResult.status.premiumRequired
+            ? 'Cover Letter requires a Pro subscription.'
+            : usageResult.status.limit === null
             ? 'Cover letter generation is currently unavailable.'
             : `You have reached your ${usageResult.status.limit} free cover letter generations for today.`
 
         setError(limitMessage)
 
         toast.error(
-          usageResult.status.limit === null
+          usageResult.status.premiumRequired
+            ? 'Cover Letter requires a Pro subscription.'
+            : usageResult.status.limit === null
             ? 'Cover letter generation is currently unavailable.'
             : premiumEnabled
               ? `You have reached your ${usageResult.status.limit} free cover letter generations for today. Upgrade to Pro for unlimited access.`
@@ -727,13 +732,17 @@ export function CoverLetterWorkspace({ onRequestBuildCv }: CoverLetterWorkspaceP
 
               {limitEnabled && user && usageStatus?.limited && !hasUnlimitedAccess ? (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                  {usageStatus.reached
+                  {usageStatus.premiumRequired
+                    ? 'Cover Letter requires a Pro subscription.'
+                    : usageStatus.reached
                     ? `You have used all ${usageStatus.limit} free Cover Letter runs for today.`
                     : `${usageStatus.remaining} of ${usageStatus.limit} free Cover Letter runs left today.`}
                 </div>
               ) : limitEnabled && !user ? (
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                  Sign in to use Cover Letter. Free accounts can generate up to {premiumSettings.freeDailyToolLimit} cover letters per day.
+                  {premiumOnly
+                    ? 'Sign in to use Cover Letter with a Pro subscription.'
+                    : `Sign in to use Cover Letter. Free accounts can generate up to ${premiumSettings.freeDailyToolLimit} cover letters per day.`}
                 </div>
               ) : hasUnlimitedAccess ? (
                 <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
@@ -837,7 +846,9 @@ export function CoverLetterWorkspace({ onRequestBuildCv }: CoverLetterWorkspaceP
         defaultMode="login"
         title="Sign in to use Cover Letter"
         description={
-          limitEnabled
+          premiumOnly
+            ? 'Create an account or sign in. Cover Letter requires a Pro subscription.'
+            : limitEnabled
             ? `Create an account or sign in to generate cover letters. Free users get ${premiumSettings.freeDailyToolLimit} uses per day, and Pro members stay unlimited.`
             : 'Create an account or sign in to generate cover letters from your CV.'
         }

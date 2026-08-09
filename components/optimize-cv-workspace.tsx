@@ -858,7 +858,8 @@ export function OptimizeCvWorkspace() {
   const showOptimizedSourceCard = optimizedSourceAvailable
   const showBuildSourceCard = !buildSourceLoading && Boolean(savedBuildSource)
   const showOnlyUploadSource = !showOptimizedSourceCard && !showBuildSourceCard
-  const limitEnabled = premiumSettings.cvOptimizerDailyLimitEnabled
+  const premiumOnly = premiumEnabled && premiumSettings.premiumToolsOnly && premiumSettings.cvOptimizerPremiumOnly
+  const limitEnabled = premiumOnly || premiumSettings.cvOptimizerDailyLimitEnabled
   const hasUnlimitedAccess = premiumEnabled && isPremiumUser
 
   useEffect(() => {
@@ -1297,7 +1298,9 @@ export function OptimizeCvWorkspace() {
 
       if (!usageResult.allowed) {
         const limitMessage =
-          usageResult.status.limit === null
+          usageResult.status.premiumRequired
+            ? 'CV Optimizer requires a Pro subscription.'
+            : usageResult.status.limit === null
             ? 'Daily usage is currently unavailable.'
             : premiumEnabled
               ? `You have reached your ${usageResult.status.limit} free CV Optimizer runs for today. Upgrade to Pro for unlimited access.`
@@ -1855,13 +1858,17 @@ export function OptimizeCvWorkspace() {
               </div>
                 {limitEnabled && user && usageStatus?.limited && !hasUnlimitedAccess ? (
                   <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                    {usageStatus.reached
+                    {usageStatus.premiumRequired
+                      ? 'CV Optimizer requires a Pro subscription.'
+                      : usageStatus.reached
                       ? `You have used all ${usageStatus.limit} free CV Optimizer runs for today.`
                       : `${usageStatus.remaining} of ${usageStatus.limit} free CV Optimizer runs left today.`}
                   </div>
                 ) : limitEnabled && !user ? (
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                  Sign in to use CV Optimizer. Free accounts can run it up to {premiumSettings.freeDailyToolLimit} times per day.
+                  {premiumOnly
+                    ? 'Sign in to use CV Optimizer with a Pro subscription.'
+                    : `Sign in to use CV Optimizer. Free accounts can run it up to ${premiumSettings.freeDailyToolLimit} times per day.`}
                 </div>
               ) : hasUnlimitedAccess ? (
                 <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">

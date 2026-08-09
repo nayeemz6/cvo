@@ -377,7 +377,10 @@ export default function ATSChecker() {
   const { user } = useUserAuth()
   const { isPremiumUser, openPremiumDialog, premiumSettings } = usePremium()
   const [effectivePremiumSettings, setEffectivePremiumSettings] = useState(premiumSettings)
-  const limitEnabled = effectivePremiumSettings.atsCheckerDailyLimitEnabled
+  const premiumOnly = effectivePremiumSettings.premiumEnabled
+    && effectivePremiumSettings.premiumToolsOnly
+    && effectivePremiumSettings.atsCheckerPremiumOnly
+  const limitEnabled = premiumOnly || effectivePremiumSettings.atsCheckerDailyLimitEnabled
   const hasUnlimitedAccess = effectivePremiumSettings.premiumEnabled && isPremiumUser
   const [sourceMode, setSourceMode] = useState<AtsSourceMode>('upload')
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
@@ -521,7 +524,9 @@ export default function ATSChecker() {
 
       if (!usageResult.allowed) {
         const limitMessage =
-          usageResult.status.limit === null
+          usageResult.status.premiumRequired
+            ? 'ATS Checker requires a Pro subscription.'
+            : usageResult.status.limit === null
             ? 'Daily usage is currently unavailable.'
             : latestPremiumSettings.premiumEnabled
               ? `You have reached your ${usageResult.status.limit} free ATS Checker runs for today. Upgrade to Pro for unlimited access.`
@@ -529,7 +534,9 @@ export default function ATSChecker() {
 
         setError(limitMessage)
         toast.error(
-          usageResult.status.limit === null
+          usageResult.status.premiumRequired
+            ? 'ATS Checker requires a Pro subscription.'
+            : usageResult.status.limit === null
             ? 'Daily usage is currently unavailable.'
             : latestPremiumSettings.premiumEnabled
               ? `You have reached your ${usageResult.status.limit} free ATS Checker runs for today. Upgrade to Pro for unlimited access.`
@@ -666,13 +673,17 @@ export default function ATSChecker() {
                   <div className="space-y-4">
                     {limitEnabled && user && usageStatus?.limited && !hasUnlimitedAccess ? (
                       <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                        {usageStatus.reached
+                        {usageStatus.premiumRequired
+                          ? 'ATS Checker requires a Pro subscription.'
+                          : usageStatus.reached
                           ? `You have used all ${usageStatus.limit} free ATS Checker runs for today.`
                           : `${usageStatus.remaining} of ${usageStatus.limit} free ATS Checker runs left today.`}
                       </div>
                     ) : limitEnabled && !user ? (
                       <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                        Sign in to use ATS Checker. Free accounts can run it up to {effectivePremiumSettings.freeDailyToolLimit} times per day.
+                        {premiumOnly
+                          ? 'Sign in to use ATS Checker with a Pro subscription.'
+                          : `Sign in to use ATS Checker. Free accounts can run it up to ${effectivePremiumSettings.freeDailyToolLimit} times per day.`}
                       </div>
                     ) : hasUnlimitedAccess ? (
                       <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
@@ -1099,7 +1110,9 @@ export default function ATSChecker() {
         defaultMode="login"
         title="Sign in to use ATS Checker"
         description={
-          limitEnabled
+          premiumOnly
+            ? 'Create an account or sign in. ATS Checker requires a Pro subscription.'
+            : limitEnabled
             ? `Create an account or sign in to run ATS checks. Free users get ${effectivePremiumSettings.freeDailyToolLimit} uses per day, and Pro members stay unlimited.`
             : 'Create an account or sign in to run ATS Checker.'
         }

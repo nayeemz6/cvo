@@ -208,18 +208,6 @@ export function HeaderDynamic() {
                   >
                     Sign In
                   </Button>
-                  {!premiumLoading && premiumEnabled ? (
-                    <Button
-                      variant="outline"
-                      className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
-                      onClick={openPremiumDialog}
-                    >
-                      <>
-                        <Crown className="h-4 w-4" />
-                        Get Pro
-                      </>
-                    </Button>
-                  ) : null}
                   <Button asChild>
                     <Link href={config.ctaLink}>{config.ctaButton}</Link>
                   </Button>
@@ -347,21 +335,6 @@ export function HeaderDynamic() {
                           >
                             Sign In
                           </Button>
-                          {!premiumLoading && premiumEnabled ? (
-                            <Button
-                              variant="outline"
-                              className="w-full border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
-                              onClick={() => {
-                                setMobileMenuOpen(false)
-                                openPremiumDialog()
-                              }}
-                            >
-                              <>
-                                <Crown className="h-4 w-4" />
-                                Get Pro
-                              </>
-                            </Button>
-                          ) : null}
                           <Button className="w-full" asChild>
                             <Link href={config.ctaLink} onClick={() => setMobileMenuOpen(false)}>
                               {config.ctaButton}

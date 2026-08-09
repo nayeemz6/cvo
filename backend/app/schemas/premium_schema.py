@@ -26,6 +26,11 @@ class PremiumSettings(BaseModel):
     premiumYearlyDiscountPercentage: int = 58
     cvOptimizerDailyLimitEnabled: bool = True
     atsCheckerDailyLimitEnabled: bool = True
+    coverLetterDailyLimitEnabled: bool = False
+    premiumToolsOnly: bool = False
+    cvOptimizerPremiumOnly: bool = True
+    atsCheckerPremiumOnly: bool = True
+    coverLetterPremiumOnly: bool = True
     freeDailyToolLimit: int = 3
     premiumCurrency: PremiumCurrency = "GBP"
     premiumInterval: PremiumInterval = "monthly"

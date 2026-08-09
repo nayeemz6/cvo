@@ -97,6 +97,10 @@ export default function AdminToolsPage() {
       cvOptimizerDailyLimitEnabled: DEFAULT_PREMIUM_SETTINGS.cvOptimizerDailyLimitEnabled,
       atsCheckerDailyLimitEnabled: DEFAULT_PREMIUM_SETTINGS.atsCheckerDailyLimitEnabled,
       coverLetterDailyLimitEnabled: DEFAULT_PREMIUM_SETTINGS.coverLetterDailyLimitEnabled,
+      premiumToolsOnly: DEFAULT_PREMIUM_SETTINGS.premiumToolsOnly,
+      cvOptimizerPremiumOnly: DEFAULT_PREMIUM_SETTINGS.cvOptimizerPremiumOnly,
+      atsCheckerPremiumOnly: DEFAULT_PREMIUM_SETTINGS.atsCheckerPremiumOnly,
+      coverLetterPremiumOnly: DEFAULT_PREMIUM_SETTINGS.coverLetterPremiumOnly,
       freeDailyToolLimit: DEFAULT_PREMIUM_SETTINGS.freeDailyToolLimit,
     },
   })
@@ -120,6 +124,10 @@ export default function AdminToolsPage() {
           cvOptimizerDailyLimitEnabled: premiumSettings.cvOptimizerDailyLimitEnabled,
           atsCheckerDailyLimitEnabled: premiumSettings.atsCheckerDailyLimitEnabled,
           coverLetterDailyLimitEnabled: premiumSettings.coverLetterDailyLimitEnabled,
+          premiumToolsOnly: premiumSettings.premiumToolsOnly,
+          cvOptimizerPremiumOnly: premiumSettings.cvOptimizerPremiumOnly,
+          atsCheckerPremiumOnly: premiumSettings.atsCheckerPremiumOnly,
+          coverLetterPremiumOnly: premiumSettings.coverLetterPremiumOnly,
           freeDailyToolLimit: premiumSettings.freeDailyToolLimit,
         })
 
@@ -152,6 +160,10 @@ export default function AdminToolsPage() {
           cvOptimizerDailyLimitEnabled: DEFAULT_PREMIUM_SETTINGS.cvOptimizerDailyLimitEnabled,
           atsCheckerDailyLimitEnabled: DEFAULT_PREMIUM_SETTINGS.atsCheckerDailyLimitEnabled,
           coverLetterDailyLimitEnabled: DEFAULT_PREMIUM_SETTINGS.coverLetterDailyLimitEnabled,
+          premiumToolsOnly: DEFAULT_PREMIUM_SETTINGS.premiumToolsOnly,
+          cvOptimizerPremiumOnly: DEFAULT_PREMIUM_SETTINGS.cvOptimizerPremiumOnly,
+          atsCheckerPremiumOnly: DEFAULT_PREMIUM_SETTINGS.atsCheckerPremiumOnly,
+          coverLetterPremiumOnly: DEFAULT_PREMIUM_SETTINGS.coverLetterPremiumOnly,
           freeDailyToolLimit: DEFAULT_PREMIUM_SETTINGS.freeDailyToolLimit,
         })
         setTemplates(DEFAULT_CV_TEMPLATES)
@@ -243,6 +255,10 @@ export default function AdminToolsPage() {
         cvOptimizerDailyLimitEnabled: Boolean(values.cvOptimizerDailyLimitEnabled),
         atsCheckerDailyLimitEnabled: Boolean(values.atsCheckerDailyLimitEnabled),
         coverLetterDailyLimitEnabled: Boolean(values.coverLetterDailyLimitEnabled),
+        premiumToolsOnly: Boolean(values.premiumToolsOnly),
+        cvOptimizerPremiumOnly: Boolean(values.cvOptimizerPremiumOnly),
+        atsCheckerPremiumOnly: Boolean(values.atsCheckerPremiumOnly),
+        coverLetterPremiumOnly: Boolean(values.coverLetterPremiumOnly),
         freeDailyToolLimit: values.freeDailyToolLimit,
       }
       const normalizedTemplates = templates.map((template, index) => ({
@@ -371,6 +387,70 @@ export default function AdminToolsPage() {
             />
           </div>
         </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50/60 p-4">
+          <div>
+            <Label htmlFor="premium-tools-only" className="font-medium text-foreground">Enable Pro-only tool controls</Label>
+            <p className="text-sm text-muted-foreground">
+              When Premium is enabled, selected tools become Pro-only with no free daily runs.
+            </p>
+            <p className="mt-2 text-sm font-medium text-amber-800">
+              {form.watch('premiumToolsOnly')
+                ? 'Pro-only mode is ready and takes effect whenever the Premium system is enabled.'
+                : 'Free users follow the individual daily-limit settings below.'}
+            </p>
+          </div>
+          <Switch
+            id="premium-tools-only"
+            checked={form.watch('premiumToolsOnly')}
+            onCheckedChange={(checked) => form.setValue('premiumToolsOnly', checked, { shouldDirty: true, shouldTouch: true, shouldValidate: true })}
+          />
+        </div>
+
+        <div className={`grid gap-3 md:grid-cols-3 ${form.watch('premiumToolsOnly') ? '' : 'opacity-60'}`}>
+          <label className="flex items-center justify-between gap-3 rounded-xl border p-4">
+            <div>
+              <p className="font-medium text-foreground">CV Optimizer</p>
+              <p className="text-xs text-muted-foreground">Require Pro while Pro-only mode is active.</p>
+            </div>
+            <Switch
+              checked={form.watch('cvOptimizerPremiumOnly')}
+              disabled={!form.watch('premiumToolsOnly')}
+              onCheckedChange={(checked) => form.setValue('cvOptimizerPremiumOnly', checked, { shouldDirty: true })}
+              aria-label="Require Pro for CV Optimizer"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-xl border p-4">
+            <div>
+              <p className="font-medium text-foreground">ATS Checker</p>
+              <p className="text-xs text-muted-foreground">Require Pro while Pro-only mode is active.</p>
+            </div>
+            <Switch
+              checked={form.watch('atsCheckerPremiumOnly')}
+              disabled={!form.watch('premiumToolsOnly')}
+              onCheckedChange={(checked) => form.setValue('atsCheckerPremiumOnly', checked, { shouldDirty: true })}
+              aria-label="Require Pro for ATS Checker"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-xl border p-4">
+            <div>
+              <p className="font-medium text-foreground">Cover Letter</p>
+              <p className="text-xs text-muted-foreground">Require Pro while Pro-only mode is active.</p>
+            </div>
+            <Switch
+              checked={form.watch('coverLetterPremiumOnly')}
+              disabled={!form.watch('premiumToolsOnly')}
+              onCheckedChange={(checked) => form.setValue('coverLetterPremiumOnly', checked, { shouldDirty: true })}
+              aria-label="Require Pro for Cover Letter"
+            />
+          </label>
+        </div>
+
+        {form.watch('premiumToolsOnly') ? (
+          <p className="text-sm text-muted-foreground">
+            Turn off a tool above to return it to its individual daily-limit setting below.
+          </p>
+        ) : null}
 
         <div className="flex items-center justify-between rounded-xl border p-4">
           <div>

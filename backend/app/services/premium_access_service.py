@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from fastapi import HTTPException
+
 from app.core.firebase import get_firestore
 
 
@@ -18,6 +20,7 @@ class PremiumAccessService:
     def __init__(self) -> None:
         self._db = get_firestore()
         self._users = self._db.collection("users")
+        self._premium_settings = self._db.collection("site_config").document("premium_settings")
 
     def get_state(self, uid: str) -> PremiumAccessState:
         snapshot = self._users.document(uid).get()
@@ -40,3 +43,18 @@ class PremiumAccessService:
 
     def is_premium(self, uid: str) -> bool:
         return self.get_state(uid).is_premium
+
+    def require_tool_access(self, uid: str, tool: str) -> None:
+        settings = self._premium_settings.get().to_dict() or {}
+        tool_setting = {
+            "cvOptimizer": "cvOptimizerPremiumOnly",
+            "atsChecker": "atsCheckerPremiumOnly",
+            "coverLetter": "coverLetterPremiumOnly",
+        }.get(tool)
+        requires_premium = (
+            bool(settings.get("premiumEnabled"))
+            and bool(settings.get("premiumToolsOnly"))
+            and bool(settings.get(tool_setting, True))
+        )
+        if requires_premium and not self.is_premium(uid):
+            raise HTTPException(status_code=403, detail="A Pro subscription is required to use this tool.")

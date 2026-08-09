@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_PREMIUM_SETTINGS, mergePremiumSettings } from '../lib/premium'
+import { DEFAULT_PREMIUM_SETTINGS, mergePremiumSettings, requiresPremiumToolAccess } from '../lib/premium'
 
 describe('premium billing settings', () => {
   it('includes the configured weekly, monthly, and yearly launch prices', () => {
@@ -10,6 +10,7 @@ describe('premium billing settings', () => {
       premiumYearlyPrice: 19.95,
       premiumInterval: 'monthly',
       stripeMode: 'live',
+      premiumToolsOnly: false,
     })
   })
 
@@ -23,5 +24,30 @@ describe('premium billing settings', () => {
     expect(settings.premiumWeeklyPrice).toBe(0.95)
     expect(settings.premiumMonthlyPrice).toBe(4.99)
     expect(settings.premiumYearlyPrice).toBe(29.94)
+  })
+
+  it('keeps legacy settings on free-limit mode unless Pro-only tools are explicitly enabled', () => {
+    const settings = mergePremiumSettings({ premiumEnabled: true })
+
+    expect(settings.premiumToolsOnly).toBe(false)
+  })
+
+  it('requires Pro only when both Premium and Pro-only tools are enabled', () => {
+    const settings = mergePremiumSettings({ premiumEnabled: true, premiumToolsOnly: true })
+
+    expect(requiresPremiumToolAccess(settings, false, 'cvOptimizer')).toBe(true)
+    expect(requiresPremiumToolAccess(settings, true, 'cvOptimizer')).toBe(false)
+    expect(requiresPremiumToolAccess({ ...settings, premiumEnabled: false }, false, 'cvOptimizer')).toBe(false)
+  })
+
+  it('allows an individual tool to return to its free-limit settings', () => {
+    const settings = mergePremiumSettings({
+      premiumEnabled: true,
+      premiumToolsOnly: true,
+      atsCheckerPremiumOnly: false,
+    })
+
+    expect(requiresPremiumToolAccess(settings, false, 'cvOptimizer')).toBe(true)
+    expect(requiresPremiumToolAccess(settings, false, 'atsChecker')).toBe(false)
   })
 })

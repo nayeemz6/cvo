@@ -1,5 +1,6 @@
 export type PremiumInterval = 'weekly' | 'monthly' | 'yearly'
 export type StripeMode = 'test' | 'live'
+export type PremiumTool = 'cvOptimizer' | 'atsChecker' | 'coverLetter'
 
 export interface PremiumSettings {
   premiumEnabled: boolean
@@ -11,6 +12,10 @@ export interface PremiumSettings {
   cvOptimizerDailyLimitEnabled: boolean
   atsCheckerDailyLimitEnabled: boolean
   coverLetterDailyLimitEnabled: boolean
+  premiumToolsOnly: boolean
+  cvOptimizerPremiumOnly: boolean
+  atsCheckerPremiumOnly: boolean
+  coverLetterPremiumOnly: boolean
   freeDailyToolLimit: number
   premiumCurrency: 'GBP' | 'USD' | 'EUR'
   premiumInterval: PremiumInterval
@@ -369,6 +374,10 @@ export const DEFAULT_PREMIUM_SETTINGS: PremiumSettings = {
   cvOptimizerDailyLimitEnabled: false,
   atsCheckerDailyLimitEnabled: false,
   coverLetterDailyLimitEnabled: false,
+  premiumToolsOnly: false,
+  cvOptimizerPremiumOnly: true,
+  atsCheckerPremiumOnly: true,
+  coverLetterPremiumOnly: true,
   freeDailyToolLimit: 3,
   premiumCurrency: 'GBP',
   premiumInterval: 'monthly',
@@ -444,6 +453,22 @@ export function isPremiumCategory(categoryId: string, settings?: Partial<Premium
   const normalized = normalizeCategoryId(categoryId)
   const premiumCategories = settings?.premiumCategories || DEFAULT_PREMIUM_SETTINGS.premiumCategories
   return premiumCategories.includes(normalized)
+}
+
+export function requiresPremiumToolAccess(settings: PremiumSettings, isPremiumUser: boolean, tool: PremiumTool) {
+  if (!settings.premiumEnabled || !settings.premiumToolsOnly || isPremiumUser) {
+    return false
+  }
+
+  if (tool === 'cvOptimizer') {
+    return settings.cvOptimizerPremiumOnly
+  }
+
+  if (tool === 'atsChecker') {
+    return settings.atsCheckerPremiumOnly
+  }
+
+  return settings.coverLetterPremiumOnly
 }
 
 export function mergePremiumSettings(settings?: Partial<PremiumSettings> | null): PremiumSettings {

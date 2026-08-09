@@ -427,17 +427,20 @@ export async function analyzeJobFit(payload: AnalyzeJobFitRequest) {
 }
 
 export async function analyzeAtsCompatibility(payload: AnalyzeJobFitRequest) {
-  const response = await analyzeJobFit({
-    ...payload,
-    options: {
-      strict_mode: payload.options?.strict_mode ?? true,
-      include_suggestions: payload.options?.include_suggestions ?? true,
-      include_scores: payload.options?.include_scores ?? true,
-      include_keyword_gaps: payload.options?.include_keyword_gaps ?? true,
+  const response = await apiRequest<ApiEnvelope | Record<string, unknown>>('/api/cv/analyze-ats-fit', {
+    method: 'POST',
+    body: {
+      ...payload,
+      options: {
+        strict_mode: payload.options?.strict_mode ?? true,
+        include_suggestions: payload.options?.include_suggestions ?? true,
+        include_scores: payload.options?.include_scores ?? true,
+        include_keyword_gaps: payload.options?.include_keyword_gaps ?? true,
+      },
     },
   })
 
-  return normalizeAtsResponseFromAnalysis(response)
+  return normalizeAtsResponseFromAnalysis(unwrapCvResponse(response))
 }
 
 export async function rewriteSections(payload: RewriteSectionsRequest) {

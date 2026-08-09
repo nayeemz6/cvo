@@ -93,16 +93,16 @@ async def extract_cv_text_endpoint(
         "file_type": ext,
     }
 
-@router.post("/analyze-job-fit", response_model=AnalyzeJobFitResponse)
-async def analyze_job_fit_endpoint(
+def _run_job_fit_analysis(
     req: AnalyzeJobFitRequest,
     request: Request,
-    _=Depends(rate_limit),
-    user=Depends(verify_token),
+    user: dict,
+    tool: str,
 ):
     uid = user.get("uid")
     if not uid:
         raise HTTPException(status_code=401, detail="Unauthorized")
+    premium_access_service.require_tool_access(uid, tool)
 
     normalized_cv = normalize_cv_input(
         raw_cv_text=req.raw_cv_text,
@@ -145,14 +145,37 @@ async def analyze_job_fit_endpoint(
     return response
 
 
+@router.post("/analyze-job-fit", response_model=AnalyzeJobFitResponse)
+async def analyze_job_fit_endpoint(
+    req: AnalyzeJobFitRequest,
+    request: Request,
+    _=Depends(rate_limit),
+    user=Depends(verify_token),
+):
+    return _run_job_fit_analysis(req, request, user, "cvOptimizer")
+
+
+@router.post("/analyze-ats-fit", response_model=AnalyzeJobFitResponse)
+async def analyze_ats_fit_endpoint(
+    req: AnalyzeJobFitRequest,
+    request: Request,
+    _=Depends(rate_limit),
+    user=Depends(verify_token),
+):
+    return _run_job_fit_analysis(req, request, user, "atsChecker")
+
+
 @router.post("/rewrite-sections", response_model=RewriteSectionsResponse)
 async def rewrite_sections_endpoint(
     req: RewriteSectionsRequest,
     _=Depends(rate_limit),
     user=Depends(verify_token),
 ):
-    response = await rewrite_service.rewrite_sections(req)
     uid = user.get("uid")
+    if not uid:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    premium_access_service.require_tool_access(uid, "cvOptimizer")
+    response = await rewrite_service.rewrite_sections(req)
     if uid:
         history_repo.upsert(
             uid,
@@ -177,8 +200,11 @@ async def apply_rewrites_endpoint(
     _=Depends(rate_limit),
     user=Depends(verify_token),
 ):
-    response = apply_rewrites_to_cv(req.normalized_cv, req.accepted_rewrites)
     uid = user.get("uid")
+    if not uid:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    premium_access_service.require_tool_access(uid, "cvOptimizer")
+    response = apply_rewrites_to_cv(req.normalized_cv, req.accepted_rewrites)
     if uid:
         history_repo.upsert(
             uid,

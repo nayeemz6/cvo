@@ -235,6 +235,10 @@ export const premiumSettingsSchema = z.object({
   cvOptimizerDailyLimitEnabled: z.boolean().default(false),
   atsCheckerDailyLimitEnabled: z.boolean().default(false),
   coverLetterDailyLimitEnabled: z.boolean().default(false),
+  premiumToolsOnly: z.boolean().default(false),
+  cvOptimizerPremiumOnly: z.boolean().default(true),
+  atsCheckerPremiumOnly: z.boolean().default(true),
+  coverLetterPremiumOnly: z.boolean().default(true),
   freeDailyToolLimit: z.coerce.number().int().min(1, 'Daily free limit must be at least 1').max(50),
   premiumCurrency: z.enum(['GBP', 'USD', 'EUR']),
   premiumInterval: z.enum(['weekly', 'monthly', 'yearly']),
@@ -353,6 +357,10 @@ export const toolAdminSettingsSchema = premiumSettingsSchema.pick({
   cvOptimizerDailyLimitEnabled: true,
   atsCheckerDailyLimitEnabled: true,
   coverLetterDailyLimitEnabled: true,
+  premiumToolsOnly: true,
+  cvOptimizerPremiumOnly: true,
+  atsCheckerPremiumOnly: true,
+  coverLetterPremiumOnly: true,
   freeDailyToolLimit: true,
 })
 

@@ -44,6 +44,7 @@ async def generate(req: CoverLetterRequest, request: Request, _=Depends(rate_lim
     uid = user.get("uid")
     if not uid:
         raise HTTPException(status_code=401, detail="Unauthorized")
+    premium_access_service.require_tool_access(uid, "coverLetter")
     pricing = feature_pricing_service.get_settings()
 
     job_analysis = extract_job_requirements(req.job_description, None)

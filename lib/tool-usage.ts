@@ -1,9 +1,9 @@
 import { doc, getDoc, increment, serverTimestamp, updateDoc } from 'firebase/firestore'
 
 import { db } from '@/lib/firebase'
-import type { PremiumSettings } from '@/lib/premium'
+import { requiresPremiumToolAccess, type PremiumSettings, type PremiumTool } from '@/lib/premium'
 
-export type LimitedTool = 'cvOptimizer' | 'atsChecker' | 'coverLetter'
+export type LimitedTool = PremiumTool
 
 interface ToolUsageRecord {
   date: string
@@ -14,6 +14,7 @@ interface ToolUsageRecord {
 
 interface ToolUsageStatus {
   limited: boolean
+  premiumRequired: boolean
   limit: number | null
   used: number
   remaining: number | null
@@ -60,6 +61,7 @@ function getToolLimitEnabled(tool: LimitedTool, premiumSettings: PremiumSettings
 function buildUnlimitedStatus(): ToolUsageStatus {
   return {
     limited: false,
+    premiumRequired: false,
     limit: null,
     used: 0,
     remaining: null,
@@ -72,6 +74,7 @@ function buildLimitedStatus(limit: number, used: number): ToolUsageStatus {
 
   return {
     limited: true,
+    premiumRequired: false,
     limit,
     used: safeUsed,
     remaining: Math.max(0, limit - safeUsed),
@@ -119,6 +122,10 @@ export async function getToolUsageStatus({
   isPremiumUser,
   premiumSettings,
 }: ToolUsageParams): Promise<ToolUsageStatus> {
+  if (requiresPremiumToolAccess(premiumSettings, isPremiumUser, tool)) {
+    return buildPremiumRequiredStatus()
+  }
+
   if (!getToolLimitEnabled(tool, premiumSettings)) {
     return buildUnlimitedStatus()
   }
@@ -148,6 +155,17 @@ export async function checkToolUsageAllowance(params: ToolUsageParams): Promise<
   return {
     allowed: !status.limited || (!status.reached && status.limit !== null),
     status,
+  }
+}
+
+function buildPremiumRequiredStatus(): ToolUsageStatus {
+  return {
+    limited: true,
+    premiumRequired: true,
+    limit: null,
+    used: 0,
+    remaining: 0,
+    reached: true,
   }
 }
 
