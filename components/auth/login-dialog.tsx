@@ -19,6 +19,8 @@ import { useUserAuth } from '@/lib/user-auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { MARKETING_CONSENT_TEXT } from '@/lib/marketing';
 import {
   Dialog,
   DialogContent,
@@ -64,6 +66,7 @@ export function LoginDialog({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
 
   const loginForm = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
   const signupForm = useForm<UserSignupInput>({ resolver: zodResolver(userSignupSchema) });
@@ -83,6 +86,7 @@ export function LoginDialog({
       forgotForm.reset();
       setShowPassword(false);
       setShowConfirmPassword(false);
+      setMarketingOptIn(false);
       setMode(defaultMode);
     }
   };
@@ -131,6 +135,7 @@ export function LoginDialog({
         email: values.email,
         password: values.password,
         acceptedTerms: true,
+        marketingOptIn,
       });
       toast.success('Your account has been created. Please check your email for the verification link.');
       handleAuthSuccess();
@@ -170,7 +175,7 @@ export function LoginDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <LockKeyhole className="h-5 w-5" />
@@ -285,6 +290,14 @@ export function LoginDialog({
                 </div>
                 {signupForm.formState.errors.confirmPassword ? <p className="text-sm text-destructive">{signupForm.formState.errors.confirmPassword.message}</p> : null}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-start gap-3">
+                <Checkbox id="signup-marketing" checked={marketingOptIn} disabled={submitting} onCheckedChange={value => setMarketingOptIn(value === true)} className="mt-1 shrink-0" />
+                <Label htmlFor="signup-marketing" className="text-sm leading-6">{MARKETING_CONSENT_TEXT}</Label>
+              </div>
+              <p className="text-xs text-muted-foreground">Optional. Approximately once a week after email confirmation. <Link href="/privacy" target="_blank" className="text-primary underline">Privacy Policy</Link></p>
             </div>
 
             <p className="text-center text-xs leading-5 text-muted-foreground">

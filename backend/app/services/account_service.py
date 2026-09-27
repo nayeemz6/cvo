@@ -103,6 +103,12 @@ class AccountService:
                 mode=mode,
             )
 
+        # Retain consent evidence, but stop marketing before deleting the account.
+        if self._db.collection("server_marketing").document(uid).get().exists:
+            from uuid import uuid4
+            from app.services.marketing_service import MarketingService, CONSENT_VERSION
+            MarketingService(self._db).choose(uid, "unsubscribe", "account_settings", CONSENT_VERSION, str(uuid4()))
+
         self._db.collection("wallets").document(uid).delete()
         self._db.collection("cvs").document(uid).delete()
         self._db.collection("cover_letters").document(uid).delete()

@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
+import stripe
 
 from fastapi import HTTPException
 
@@ -9,6 +10,31 @@ from app.services.stripe_billing_service import StripeBillingService
 
 
 class StripeModeTests(TestCase):
+    def test_incomplete_checkout_does_not_change_access(self):
+        self.service._resolve_uid_for_subscription = lambda _: "uid"
+        self.service._apply_subscription_to_user = MagicMock()
+        self.service._cancel_user_subscription = MagicMock()
+        for status in ("incomplete", "incomplete_expired"):
+            subscription = stripe.StripeObject.construct_from({"id": "sub_1", "status": status}, None)
+            self.service._handle_subscription_event(subscription)
+        self.service._apply_subscription_to_user.assert_not_called()
+        self.service._cancel_user_subscription.assert_not_called()
+        self.assertEqual(self.service._map_status("incomplete"), "cancelled")
+
+    def test_active_subscription_reads_real_stripe_items_and_expiry(self):
+        self.service._resolve_uid_for_subscription = lambda _: "uid"
+        self.service._apply_subscription_to_user = MagicMock()
+        subscription = stripe.StripeObject.construct_from({
+            "id": "sub_paid", "status": "active", "livemode": True, "customer": "cus_1",
+            "items": {"data": [{"price": {"id": "price_week", "recurring": {"interval": "week"}},
+                                 "current_period_end": 1900000000}]},
+        }, None)
+        self.service._handle_subscription_event(subscription)
+        values = self.service._apply_subscription_to_user.call_args.kwargs
+        self.assertEqual(values["interval"], "weekly")
+        self.assertEqual(values["price_id"], "price_week")
+        self.assertEqual(values["current_period_end"], 1900000000)
+
     def setUp(self) -> None:
         self.service = StripeBillingService.__new__(StripeBillingService)
         self.settings = SimpleNamespace(

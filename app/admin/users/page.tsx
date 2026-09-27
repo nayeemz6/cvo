@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { collection, getDocs } from 'firebase/firestore';
-import { AlertTriangle, Crown, Eye, Monitor, Search, Shield, Smartphone, Trash2, UserCheck, UserX } from 'lucide-react';
+import { AlertTriangle, Crown, Download, Eye, Monitor, Search, Shield, Smartphone, Trash2, UserCheck, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -56,6 +56,7 @@ import { unwrapEnvelopeData } from '@/lib/api-utils';
 import { db } from '@/lib/firebase';
 import { type NotificationPreferences, queueNotification } from '@/lib/notifications';
 import { hasPremiumAccess } from '@/lib/premium';
+import { buildUsersCsv } from '@/lib/user-csv';
 
 interface UserRecord {
   id: string;
@@ -277,6 +278,27 @@ export default function AdminUsersPage() {
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ITEMS_PER_PAGE));
   const paginatedUsers = filteredUsers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
+  const downloadCsv = () => {
+    if (loading || filteredUsers.length === 0) return;
+    try {
+      const url = URL.createObjectURL(new Blob([buildUsersCsv(filteredUsers)], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      try {
+        link.href = url;
+        link.download = `cvoptimizer-users-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        toast.success(`CSV download started for ${filteredUsers.length} users.`);
+      } finally {
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch (error) {
+      console.error('Unable to export users:', error);
+      toast.error('Unable to download the CSV. Please try again.');
+    }
+  };
+
   useEffect(() => {
     setCurrentPage((page) => Math.min(page, totalPages));
   }, [totalPages]);
@@ -453,9 +475,16 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-2">
         <h1 className="font-serif text-2xl font-bold text-foreground sm:text-4xl">Users</h1>
         <p className="text-muted-foreground">Review frontend users, monitor activity, and manage account status.</p>
+        </div>
+        <Button variant="outline" className="w-full shrink-0 sm:w-auto" onClick={downloadCsv}
+          disabled={loading || filteredUsers.length === 0} title="Download all users matching the current filters">
+          <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+          Download CSV
+        </Button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">

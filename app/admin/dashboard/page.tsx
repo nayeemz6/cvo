@@ -1,5 +1,7 @@
 'use client'
 
+import { SubscriptionEarnings } from '@/components/admin/subscription-earnings'
+
 import { useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { collection, getDocs } from 'firebase/firestore'
@@ -390,6 +392,8 @@ export default function AdminDashboard() {
           )
         })}
       </div>
+
+      <SubscriptionEarnings />
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Link href="/admin/tools" className="block rounded-xl transition-transform hover:-translate-y-0.5">

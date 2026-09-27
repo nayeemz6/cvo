@@ -40,6 +40,8 @@ import {
 } from '@/lib/notifications';
 import { cancelPremiumSubscriptionRequest } from '@/lib/services/premium-service';
 import type { PremiumInterval } from '@/lib/premium';
+import { chooseMarketingPreference } from '@/lib/marketing';
+import { toast } from 'sonner';
 
 export interface UserProfile {
   uid: string;
@@ -106,6 +108,7 @@ interface SignUpInput {
   email: string;
   password: string;
   acceptedTerms: true;
+  marketingOptIn?: boolean;
 }
 
 interface PolicyAgreement {
@@ -129,6 +132,7 @@ interface UserAuthContextValue {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
+  registrationInProgress: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<void>;
   signInWithGoogle: (agreement?: PolicyAgreement) => Promise<void>;
@@ -318,6 +322,7 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [registrationInProgress, setRegistrationInProgress] = useState(false);
 
   useEffect(() => {
     if (pathname?.startsWith('/admin')) {
@@ -392,6 +397,7 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
       user,
       profile,
       loading,
+      registrationInProgress,
       async signIn(email, password) {
         try {
           const credentials = await signInWithEmailAndPassword(auth, email, password);
@@ -410,6 +416,7 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
         }
       },
       async signUp(input) {
+        setRegistrationInProgress(true);
         try {
           const credentials = await createUserWithEmailAndPassword(auth, input.email, input.password);
           const displayName = `${input.firstName} ${input.lastName}`.trim();
@@ -459,6 +466,12 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
           };
 
           await setDoc(profileRef, payload);
+          try {
+            await chooseMarketingPreference(input.marketingOptIn === true ? 'subscribe' : 'decline', 'email_signup');
+          } catch {
+            // An optional marketing failure must never turn account creation into a failure.
+            toast.warning('Your account is ready, but your email preference could not be saved. Review Email Preferences in your profile.');
+          }
           await sendEmailVerification(credentials.user);
           await queueNotification({
             userId: credentials.user.uid,
@@ -485,6 +498,8 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
           });
         } catch (error) {
           throw mapFirebaseAuthError(error);
+        } finally {
+          setRegistrationInProgress(false);
         }
       },
       async signInWithGoogle(agreement) {
@@ -688,12 +703,6 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
           const nextExpiry = result.current_period_end ?? profile?.premiumExpiry ?? null;
           const nextStatus = result.status || 'cancelled';
 
-          await updateDoc(doc(db, 'users', user.uid), {
-            subscriptionStatus: nextStatus,
-            premiumExpiry: nextExpiry,
-            updatedAt: serverTimestamp(),
-          });
-
           await queueNotification({
             userId: user.uid,
             email: user.email || profile?.email || '',
@@ -732,7 +741,7 @@ export function UserAuthProvider({ children }: { children: React.ReactNode }) {
         );
       },
     }),
-    [loading, profile, user]
+    [loading, profile, user, registrationInProgress]
   );
 
   return <UserAuthContext.Provider value={value}>{children}</UserAuthContext.Provider>;

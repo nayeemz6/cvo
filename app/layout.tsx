@@ -9,6 +9,7 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { PremiumProvider } from '@/lib/premium-context'
 import { UserAuthProvider } from '@/lib/user-auth-context'
+import { MarketingPreferences } from '@/components/marketing-preferences'
 import { getFirebaseAdminDb } from '@/lib/firebase-admin-server'
 import { parseSafeHeadMarkup } from '@/lib/integration-markup'
 import './globals.css'
@@ -174,6 +175,7 @@ export default async function RootLayout({
                 `}
               </Script>
               <SiteShell>{children}</SiteShell>
+              <MarketingPreferences prompt />
               <Toaster richColors position="top-right" />
               <Analytics />
             </PremiumProvider>

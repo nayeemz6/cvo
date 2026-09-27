@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 from fastapi import Header, HTTPException, Request
 from firebase_admin import auth
 from app.core.config import get_settings
-from app.core.firebase import init_firebase
+from app.core.firebase import get_firestore, init_firebase
 
 
 _buckets: dict[str, deque[float]] = defaultdict(deque)
@@ -50,5 +50,8 @@ def verify_token(
         decoded = auth.verify_id_token(token)
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
+    profile = get_firestore().collection("users").document(decoded["uid"]).get().to_dict() or {}
+    if profile.get("active") is False:
+        raise HTTPException(status_code=403, detail="Your account is suspended. Please contact support.")
     request.state.user = decoded
     return decoded

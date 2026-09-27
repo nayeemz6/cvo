@@ -13,6 +13,7 @@ from app.services.feature_pricing_service import FeaturePricingService
 from app.services.job_requirement_extractor import extract_job_requirements
 from app.services.premium_access_service import PremiumAccessService
 from app.services.wallet_service import WalletService
+from app.services.tool_usage_service import ToolUsageService
 
 router = APIRouter()
 history_repo = CoverLetterHistoryRepository()
@@ -41,6 +42,11 @@ def _load_weasyprint_html():
 
 @router.post("/generate", response_model=CoverLetterResponse)
 async def generate(req: CoverLetterRequest, request: Request, _=Depends(rate_limit), user=Depends(verify_token)):
+    with ToolUsageService().use(user["uid"], "coverLetter", is_website_request(request)):
+        return await _generate(req, request, user)
+
+
+async def _generate(req: CoverLetterRequest, request: Request, user: dict):
     uid = user.get("uid")
     if not uid:
         raise HTTPException(status_code=401, detail="Unauthorized")

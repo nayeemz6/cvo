@@ -1,4 +1,4 @@
-import { addDoc, collection, getDocs, query, serverTimestamp } from 'firebase/firestore'
+import { collection, getDocs, query } from 'firebase/firestore'
 
 import { apiRequest } from '@/lib/api-client'
 import { ApiError, unwrapEnvelopeData } from '@/lib/api-utils'
@@ -69,34 +69,6 @@ interface NotificationDispatchFallbackUser {
   notificationPreferences?: Partial<NotificationPreferences> | null
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
-
-function buildEmailHtml(title: string, message: string) {
-  const safeTitle = escapeHtml(title)
-  const safeMessage = escapeHtml(message).replaceAll('\n', '<br />')
-
-  return `
-    <div style="font-family: Arial, sans-serif; background: #f8fafc; padding: 24px;">
-      <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
-        <div style="background: #0f172a; color: #ffffff; padding: 20px 24px;">
-          <h1 style="margin: 0; font-size: 24px; line-height: 1.3;">${safeTitle}</h1>
-        </div>
-        <div style="padding: 24px; color: #0f172a; font-size: 15px; line-height: 1.7;">
-          <p style="margin: 0 0 16px;">${safeMessage}</p>
-          <p style="margin: 0; color: #475569;">CVOPTIMIZER</p>
-        </div>
-      </div>
-    </div>
-  `.trim()
-}
-
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   emailEnabled: true,
   pushEnabled: false,
@@ -124,73 +96,12 @@ export async function queueNotification(input: NotificationQueueInput) {
   }
 
   try {
-    try {
-      const response = await apiRequest<
-        NotificationDispatchResponseData | NotificationDispatchResponseEnvelope
-      >('/api/notifications/dispatch', {
+    await apiRequest<NotificationDispatchResponseData | NotificationDispatchResponseEnvelope>(
+      '/api/notifications/dispatch', {
         method: 'POST',
-        body: {
-          ...input,
-          preferences,
-        },
-      })
-
-      const dispatchResult = unwrapEnvelopeData<NotificationDispatchResponseData>(response)
-
-      if (dispatchResult?.skipped) {
-        return
+        body: { ...input, preferences },
       }
-
-      return
-    } catch (error) {
-      if (
-        error instanceof ApiError &&
-        [0, 401, 403, 404, 405, 501].includes(error.status)
-      ) {
-        // Keep a local queue fallback only when the notification backend is unreachable or unavailable.
-      } else {
-        throw error
-      }
-    }
-
-    const writes: Promise<unknown>[] = []
-
-    if (preferences.emailEnabled) {
-      writes.push(
-        addDoc(collection(db, 'mail'), {
-          to: [input.email],
-          message: {
-            subject: input.title,
-            text: input.message,
-            html: buildEmailHtml(input.title, input.message),
-          },
-          metadata: {
-            userId: input.userId,
-            type: input.type,
-            ...(input.metadata || {}),
-          },
-          createdAt: serverTimestamp(),
-        })
-      )
-    }
-
-    if (preferences.pushEnabled) {
-      writes.push(
-        addDoc(collection(db, 'notification_events'), {
-          userId: input.userId,
-          email: input.email,
-          type: input.type,
-          title: input.title,
-          message: input.message,
-          channels: ['push'],
-          status: 'queued',
-          metadata: input.metadata || {},
-          createdAt: serverTimestamp(),
-        })
-      )
-    }
-
-    await Promise.all(writes)
+    )
   } catch (error) {
     const code =
       typeof error === 'object' && error && 'code' in error ? String((error as { code?: string }).code || '') : ''

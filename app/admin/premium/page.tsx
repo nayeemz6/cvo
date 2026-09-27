@@ -26,6 +26,7 @@ import {
   PREMIUM_CATEGORY_DEFINITIONS,
 } from '@/lib/premium'
 import { premiumSettingsSchema, type PremiumSettingsInput } from '@/lib/schemas'
+import { premiumPageSettings } from '@/lib/premium-settings-write'
 
 export default function AdminPremiumPage() {
   const [loading, setLoading] = useState(true)
@@ -86,11 +87,11 @@ export default function AdminPremiumPage() {
 
     try {
       await setDoc(doc(db, 'site_config', 'premium_settings'), {
-        ...values,
+        ...premiumPageSettings(values),
         premiumPrice: values.premiumMonthlyPrice,
         premiumYearlyDiscountPercentage: calculatedYearlySavings,
         updatedAt: Timestamp.now(),
-      })
+      }, { merge: true })
 
       toast.success('Premium settings saved successfully.')
     } catch (error) {

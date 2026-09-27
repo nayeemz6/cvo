@@ -341,6 +341,8 @@ class EmailService:
         raise HTTPException(status_code=502, detail="SMTP connection failed")
 
     def send_email(self, *, to_email: str, subject: str, message: str, notification_type: str, metadata: Dict[str, Any] | None = None) -> None:
+        if notification_type not in EMAIL_COPY or notification_type == "job_alert":
+            raise HTTPException(status_code=400, detail="Marketing must use the consent-checked delivery service")
         config = self._resolved_config()
         metadata = metadata or {}
         email_message = EmailMessage()
@@ -378,6 +380,21 @@ class EmailService:
         public_settings = self._load_public_settings()
         if not self._is_type_enabled(req.type, public_settings):
             return NotificationDispatchEnvelope(data=NotificationDispatchData(queued=False, skipped=True))
+
+        if req.type == "job_alert":
+            # Legacy job-alert preferences are not proof of confirmed marketing consent.
+            from app.services.marketing_service import MarketingService, digest
+            try:
+                delivery = MarketingService().queue_campaign(
+                    req.userId, digest(f"job-alert:{req.title}:{req.message}:{self._job_url(req.metadata or {})}"),
+                    req.title, req.message + "\n\n" + (self._job_url(req.metadata or {}) or ""),
+                )
+            except HTTPException as exc:
+                if exc.status_code == 409:
+                    return NotificationDispatchEnvelope(data=NotificationDispatchData(queued=False, skipped=True))
+                raise
+            return NotificationDispatchEnvelope(data=NotificationDispatchData(
+                queued=delivery["state"] in {"queued", "retry", "sending", "sent"}, skipped=delivery["state"] == "cancelled"))
 
         self.send_email(
             to_email=str(req.email),

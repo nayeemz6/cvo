@@ -29,6 +29,7 @@ from app.services.premium_access_service import PremiumAccessService
 from app.services.job_fit_analyzer import analyze_job_fit
 from app.services.job_requirement_extractor import extract_job_requirements
 from app.services.wallet_service import WalletService
+from app.services.tool_usage_service import ToolUsageService
 
 router = APIRouter()
 rewrite_service = CVRewriteService()
@@ -124,6 +125,9 @@ def _run_job_fit_analysis(
                 raise HTTPException(status_code=409, detail=f"You need {pricing.optimize_analysis_cost} points.")
             raise
 
+    if tool == "atsChecker":
+        return response
+
     history_repo.upsert(
         uid,
         {
@@ -152,7 +156,8 @@ async def analyze_job_fit_endpoint(
     _=Depends(rate_limit),
     user=Depends(verify_token),
 ):
-    return _run_job_fit_analysis(req, request, user, "cvOptimizer")
+    with ToolUsageService().use(user["uid"], "cvOptimizer", is_website_request(request)):
+        return _run_job_fit_analysis(req, request, user, "cvOptimizer")
 
 
 @router.post("/analyze-ats-fit", response_model=AnalyzeJobFitResponse)
@@ -162,7 +167,8 @@ async def analyze_ats_fit_endpoint(
     _=Depends(rate_limit),
     user=Depends(verify_token),
 ):
-    return _run_job_fit_analysis(req, request, user, "atsChecker")
+    with ToolUsageService().use(user["uid"], "atsChecker", is_website_request(request)):
+        return _run_job_fit_analysis(req, request, user, "atsChecker")
 
 
 @router.post("/rewrite-sections", response_model=RewriteSectionsResponse)

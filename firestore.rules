@@ -1,0 +1,78 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwnerAdmin() {
+      return signedIn() && request.auth.token.email_verified == true &&
+        request.auth.token.email == 'nexanestltd4@gmail.com';
+    }
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.token.get('admin', false) == true ||
+        request.auth.token.get('role', '') == 'admin' || isOwnerAdmin()
+      );
+    }
+    function isSelf(userId) { return signedIn() && request.auth.uid == userId; }
+    function protectedUserFields() {
+      return ['uid', 'id', 'role', 'admin', 'active', 'isPremium', 'premiumSince', 'premiumExpiry',
+        'premiumInterval', 'premiumSource', 'subscriptionId', 'subscriptionStatus',
+        'stripeCustomerId', 'stripeCustomerIds', 'stripeSubscriptionIds', 'stripePriceId',
+        'stripeMode', 'points', 'purchasedTemplates', 'toolUsage'];
+    }
+    function safeNewUser() {
+      let data = request.resource.data;
+      return data.get('uid', request.auth.uid) == request.auth.uid &&
+        data.get('id', request.auth.uid) == request.auth.uid &&
+        data.get('email', request.auth.token.get('email', '')) == request.auth.token.get('email', '') &&
+        data.get('role', 'user') == 'user' && data.get('admin', false) == false &&
+        data.get('active', true) == true && data.get('isPremium', false) == false &&
+        data.get('premiumSince', null) == null && data.get('premiumExpiry', null) == null &&
+        data.get('premiumInterval', null) == null && data.get('premiumSource', null) == null &&
+        data.get('subscriptionId', null) == null && data.get('subscriptionStatus', null) == null &&
+        data.get('stripeCustomerId', null) == null && data.get('stripeCustomerIds', {}) == {} &&
+        data.get('stripeSubscriptionIds', {}) == {} && data.get('stripePriceId', null) == null &&
+        data.get('stripeMode', null) == null && data.get('points', 0) == 0 &&
+        data.get('purchasedTemplates', []) == [] && data.get('toolUsage', {}) == {};
+    }
+    function isPublicSiteConfig(docId) {
+      return docId in ['about', 'adsense', 'contact', 'cv_tools', 'footer', 'header',
+        'homepage', 'page_visibility', 'premium_settings', 'seo'];
+    }
+    match /users/{userId} {
+      allow read: if isAdmin() || isSelf(userId);
+      allow create: if isAdmin() || (isSelf(userId) && safeNewUser());
+      allow update: if isAdmin() || (isSelf(userId) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['email']) ||
+          request.resource.data.email == request.auth.token.get('email', '')) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedUserFields()));
+      allow delete: if isAdmin();
+    }
+    match /blogs/{docId} { allow read: if true; allow write: if isAdmin(); }
+    match /jobs/{docId} { allow read: if true; allow write: if isAdmin(); }
+    match /pages/{docId} { allow read: if true; allow write: if isAdmin(); }
+    match /faqs/{docId} { allow read: if true; allow write: if isAdmin(); }
+    match /layout_widgets/{docId} { allow read: if true; allow write: if isAdmin(); }
+    match /ads_config/{docId} { allow read, write: if isAdmin(); }
+    match /site_config/{docId} {
+      allow read: if isAdmin() || isPublicSiteConfig(docId);
+      allow write: if isAdmin();
+    }
+    match /contact_submissions/{docId} { allow read, write: if isAdmin(); }
+    // Email delivery must go through the authenticated backend, never a client queue.
+    match /mail/{docId} { allow read, write: if isAdmin(); }
+    match /notification_events/{docId} { allow read, write: if isAdmin(); }
+    match /account_deletion_feedback/{docId} {
+      allow create: if signedIn();
+      allow read, update, delete: if isAdmin();
+    }
+    // Includes server_tool_usage and server_notification_deliveries. Admin SDK bypasses rules.
+    // Consent, history, capabilities and delivery state are backend-only, even for admin clients.
+    match /{collection}/{document=**} {
+      allow read, write: if isAdmin() && !(collection in [
+        'server_marketing', 'server_marketing_tokens', 'server_marketing_outbox',
+        'server_marketing_suppressions', 'server_marketing_limits'
+      ]);
+    }
+  }
+}

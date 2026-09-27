@@ -11,6 +11,8 @@ from app.api.routes_account import router as account_router
 from app.api.routes_notifications import router as notifications_router
 from app.api.routes_premium import router as premium_router
 from app.api.routes_app_meta import router as app_meta_router
+from app.api.routes_tool_usage import router as tool_usage_router
+from app.api.routes_marketing import router as marketing_router
 from app.core.config import get_settings
 
 
@@ -45,6 +47,8 @@ def create_app() -> FastAPI:
     app.include_router(notifications_router, prefix="/api/notifications", tags=["notifications"])
     app.include_router(premium_router, prefix="/api/premium", tags=["premium"])
     app.include_router(app_meta_router, prefix="/api/app", tags=["app"])
+    app.include_router(tool_usage_router, prefix="/api/tool-usage", tags=["tool-usage"])
+    app.include_router(marketing_router, prefix="/api/marketing", tags=["marketing"])
 
     @app.get("/health")
     async def health() -> dict:

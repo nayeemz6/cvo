@@ -1,5 +1,7 @@
 'use client';
 
+import { MarketingPreferences } from '@/components/marketing-preferences';
+
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -980,6 +982,8 @@ export default function ProfilePage() {
                 </Button>
               </CardContent>
             </Card>
+
+            <MarketingPreferences />
 
             <Card className="border-destructive/20 bg-destructive/5">
               <CardHeader>

@@ -103,6 +103,10 @@ class StripeBillingService:
             return {}
         if isinstance(value, dict):
             return value
+        to_dict = getattr(value, "to_dict", None)
+        if callable(to_dict):
+            converted = to_dict()
+            return converted if isinstance(converted, dict) else {}
         to_dict_recursive = getattr(value, "to_dict_recursive", None)
         if callable(to_dict_recursive):
             converted = to_dict_recursive()
@@ -374,7 +378,7 @@ class StripeBillingService:
         return now + timedelta(days=duration_days)
 
     def _map_status(self, stripe_status: str) -> str:
-        if stripe_status in {"active", "trialing", "past_due", "incomplete"}:
+        if stripe_status in {"active", "trialing", "past_due"}:
             return "active"
         return "cancelled"
 
@@ -583,18 +587,23 @@ class StripeBillingService:
         if not subscription_id:
             return
 
-        items_container = getattr(subscription, "items", None)
-        items_data = getattr(items_container, "data", None) or [{}]
-        item = (items_data[0] or {})
-        price = getattr(item, "price", None) or {}
-        recurring = self._stripe_object_to_dict(getattr(price, "recurring", None))
+        subscription_data = self._stripe_object_to_dict(subscription)
+        items_container = subscription_data.get("items") or {}
+        items_data = self._stripe_object_to_dict(items_container).get("data") or [{}]
+        item = self._stripe_object_to_dict(items_data[0])
+        price = self._stripe_object_to_dict(item.get("price"))
+        recurring = self._stripe_object_to_dict(price.get("recurring"))
         stripe_interval = recurring.get("interval")
         interval = "weekly" if stripe_interval == "week" else "yearly" if stripe_interval == "year" else "monthly"
         customer_id = str(getattr(subscription, "customer", None) or "") or None
-        price_id = str(getattr(price, "id", None) or "") or None
-        current_period_end = getattr(subscription, "current_period_end", None)
+        price_id = str(price.get("id") or "") or None
+        current_period_end = subscription_data.get("current_period_end") or item.get("current_period_end")
         stripe_status = "cancelled" if force_cancelled else str(getattr(subscription, "status", None) or "cancelled")
         stripe_mode = self._stripe_mode_from_object(subscription)
+
+        # An unfinished checkout must not grant access or cancel another paid subscription.
+        if stripe_status in {"incomplete", "incomplete_expired"}:
+            return
 
         if self._map_status(stripe_status) == "active":
             self._apply_subscription_to_user(

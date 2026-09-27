@@ -296,16 +296,11 @@ export default function AdminToolsPage() {
 
       const premiumRef = doc(db, 'site_config', 'premium_settings')
       const toolsRef = doc(db, 'site_config', 'cv_tools')
-      const premiumSnap = await getDoc(premiumRef)
-      const mergedPremiumSettings = mergePremiumSettings(
-        premiumSnap.exists() ? (premiumSnap.data() as Partial<ToolAdminSettingsInput>) : undefined
-      )
 
       await Promise.all([
         setDoc(
           premiumRef,
           {
-            ...mergedPremiumSettings,
             ...toolLimitSettings,
             updatedAt: Timestamp.now(),
           },

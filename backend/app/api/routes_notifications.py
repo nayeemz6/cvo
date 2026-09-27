@@ -8,6 +8,7 @@ from app.core.authz import is_admin_uid
 from app.core.security import rate_limit, verify_token
 from app.schemas.email_schema import NotificationDispatchEnvelope, NotificationDispatchRequest
 from app.services.email_service import EmailService
+from app.services.self_notification_service import dispatch_self_notification
 
 
 router = APIRouter(dependencies=[Depends(rate_limit)])
@@ -19,6 +20,6 @@ async def dispatch_notification(req: NotificationDispatchRequest, user: Dict[str
     auth_uid = user.get("uid") or ""
     if not auth_uid:
         raise HTTPException(status_code=401, detail="Unauthorized")
-    if auth_uid != req.userId and not is_admin_uid(auth_uid):
-        raise HTTPException(status_code=403, detail="You may only dispatch notifications for your own account")
-    return email_service.dispatch_notification(req)
+    if is_admin_uid(auth_uid):
+        return email_service.dispatch_notification(req)
+    return dispatch_self_notification(req, auth_uid, email_service)

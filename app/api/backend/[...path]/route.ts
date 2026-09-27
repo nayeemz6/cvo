@@ -27,6 +27,13 @@ async function proxyRequest(
   headers.delete('host')
   headers.delete('connection')
   headers.delete('content-length')
+  headers.delete('x-cvo-web-secret')
+  const webProxySecret = process.env.WEB_PROXY_SECRET
+  if (!webProxySecret) {
+    return NextResponse.json({ message: 'The website API connection is not configured.' }, { status: 503 })
+  }
+  headers.set('x-client-platform', 'web')
+  headers.set('x-cvo-web-secret', webProxySecret)
 
   const init: RequestInit = {
     method: request.method,

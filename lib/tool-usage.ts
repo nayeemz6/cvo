@@ -1,6 +1,4 @@
-import { doc, getDoc, increment, serverTimestamp, updateDoc } from 'firebase/firestore'
-
-import { db } from '@/lib/firebase'
+import { apiRequest } from '@/lib/api-client'
 import { requiresPremiumToolAccess, type PremiumSettings, type PremiumTool } from '@/lib/premium'
 
 export type LimitedTool = PremiumTool
@@ -40,9 +38,9 @@ interface RecordSuccessfulToolUsageParams extends ToolUsageParams {
 const GUEST_USAGE_STORAGE_KEY = 'cvo-tool-usage'
 
 function getTodayKey(date = new Date()) {
-  const year = date.getFullYear()
-  const month = `${date.getMonth() + 1}`.padStart(2, '0')
-  const day = `${date.getDate()}`.padStart(2, '0')
+  const year = date.getUTCFullYear()
+  const month = `${date.getUTCMonth() + 1}`.padStart(2, '0')
+  const day = `${date.getUTCDate()}`.padStart(2, '0')
   return `${year}-${month}-${day}`
 }
 
@@ -122,6 +120,9 @@ export async function getToolUsageStatus({
   isPremiumUser,
   premiumSettings,
 }: ToolUsageParams): Promise<ToolUsageStatus> {
+  if (userId) {
+    return apiRequest<ToolUsageStatus>(`/api/tool-usage/${tool}`)
+  }
   if (requiresPremiumToolAccess(premiumSettings, isPremiumUser, tool)) {
     return buildPremiumRequiredStatus()
   }
@@ -136,13 +137,6 @@ export async function getToolUsageStatus({
 
   const limit = premiumSettings.freeDailyToolLimit
   const todayKey = getTodayKey()
-
-  if (userId) {
-    const userSnap = await getDoc(doc(db, 'users', userId))
-    const toolUsage = (userSnap.data()?.toolUsage || {}) as Record<string, ToolUsageRecord | undefined>
-    const used = getValidUsageCount(toolUsage[tool], todayKey)
-    return buildLimitedStatus(limit, used)
-  }
 
   const guestUsage = readGuestUsageMap()
   const used = getValidUsageCount(guestUsage[tool], todayKey)
@@ -179,21 +173,8 @@ export async function recordSuccessfulToolUsage({
     : status
 
   if (userId) {
-    if (status.limited) {
-      await updateDoc(doc(db, 'users', userId), {
-        [`toolUsage.${tool}.date`]: getTodayKey(),
-        [`toolUsage.${tool}.count`]: status.used + 1,
-        [`toolUsage.${tool}.totalUses`]: increment(1),
-        [`toolUsage.${tool}.lastUsedAt`]: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      })
-    } else {
-      await updateDoc(doc(db, 'users', userId), {
-        [`toolUsage.${tool}.totalUses`]: increment(1),
-        [`toolUsage.${tool}.lastUsedAt`]: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      })
-    }
+    // The API has already counted this operation atomically. Never count it twice.
+    return apiRequest<ToolUsageStatus>(`/api/tool-usage/${tool}`)
   } else if (status.limited) {
     const nextCount = status.used + 1
     const todayKey = getTodayKey()
