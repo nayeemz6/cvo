@@ -34,6 +34,7 @@ interface FooterData {
   socialLinks: SocialLinks
   footerPageIds: string[]
   productLinks: FooterExternalLink[]
+  showPreferredSource: boolean
 }
 
 interface FooterExternalLink {
@@ -95,6 +96,7 @@ export default function LayoutSettingsPage() {
     },
     footerPageIds: [],
     productLinks: [],
+    showPreferredSource: false,
   })
   const [pages, setPages] = useState<ManagedPage[]>([])
   const [loading, setLoading] = useState(true)
@@ -163,6 +165,7 @@ export default function LayoutSettingsPage() {
       if (footerDoc.exists()) {
         const data = footerDoc.data()
         setFooterData({
+          showPreferredSource: data.showPreferredSource === true,
           companyName: data.companyName || 'CVOPTIMIZER',
           description: data.description || 'Your AI-powered career companion',
           copyrightYear: data.copyrightYear || new Date().getFullYear(),
@@ -529,6 +532,22 @@ export default function LayoutSettingsPage() {
         <div>
           <h2 className="mb-2 text-xl font-semibold">Footer Settings</h2>
           <p className="text-sm text-muted-foreground">Configure your footer content, branding, and footer pages.</p>
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <label htmlFor="preferred-source" className="text-sm font-medium">
+              Show Google Preferred Source link
+            </label>
+            <Switch
+              id="preferred-source"
+              checked={footerData.showPreferredSource}
+              onCheckedChange={(checked) => setFooterData((prev) => ({ ...prev, showPreferredSource: checked }))}
+            />
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Enable after confirming CVOPTIMIZER appears in Google's source preferences. This does not guarantee search placement.
+          </p>
+          <a href="https://www.google.com/preferences/source?q=cvoptimizer.com" target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">
+            Check Google eligibility (opens in a new tab)
+          </a>
         </div>
 
         <div className="space-y-4">

@@ -15,6 +15,7 @@ interface SiteConfig {
   poweredByUrl?: string
   footerPageIds?: string[]
   productLinks?: FooterExternalLink[]
+  showPreferredSource?: boolean
   socialLinks: {
     twitter?: string
     linkedin?: string
@@ -147,6 +148,17 @@ export function FooterDynamic() {
           <div className="flex flex-col gap-4">
             <SiteLogo src="/footer-logo.png" alt="CVO footer logo" className="[&>img]:h-16 [&>img]:sm:h-20" />
             <p className="text-sm text-gray-400">{description}</p>
+            {config.showPreferredSource === true ? (
+              <a
+                href="https://www.google.com/preferences/source?q=cvoptimizer.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-white underline underline-offset-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
+              >
+                Add us as a preferred source on Google
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : null}
           </div>
 
           <div>
